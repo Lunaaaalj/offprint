@@ -2,17 +2,24 @@
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
 from offprint import __version__, sources
+
+if TYPE_CHECKING:
+    from offprint.pipeline import Conversion
 
 app = typer.Typer(
     add_completion=False,
     no_args_is_help=True,
     help="Turn research papers into clean, reflowable Kindle books.",
 )
+
+
+review_app = typer.Typer(no_args_is_help=True, help="Inspect and retry papers that need review.")
+app.add_typer(review_app, name="review")
 
 
 # 1 means no book, 2 is a usage error, and this means the book exists but needs a human.
@@ -62,10 +69,27 @@ def _write_epub(
     typer.echo(result.path)
     typer.echo(summary(result.report, result.report_path), err=True)
     verdict = result.report.verdict
+    _update_queue(result)
     if delivery is not None:
         _deliver("convert", result.path, verdict, delivery, allow_review=allow_review)
     elif verdict == "review" and not allow_review:
         raise typer.Exit(code=_REVIEW_EXIT_CODE)
+
+
+def _update_queue(result: "Conversion") -> None:
+    """Queue a book that needs review, and close the entry of one that no longer does."""
+    from offprint.review import ReviewError, ReviewQueue
+
+    try:
+        if result.report.verdict == "review":
+            entry = ReviewQueue().capture(result)
+            typer.echo(f"Queued for review: {entry.id}", err=True)
+        else:
+            for closed in ReviewQueue().resolve(result):
+                typer.echo(f"Resolved in the review queue: {closed.id}", err=True)
+    except (ReviewError, OSError) as error:
+        # The book and its report are there, so this doesn't change how the conversion went.
+        typer.echo(f"offprint review: the queue couldn't be updated: {error}", err=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -287,3 +311,102 @@ def resolve(
     typer.echo(sources.format_report(resolution))
     if resolution.path is None:
         raise typer.Exit(code=1)
+
+
+@review_app.command("list")
+def review_list(
+    all_entries: Annotated[
+        bool, typer.Option("--all", help="Include resolved and dismissed papers.")
+    ] = False,
+) -> None:
+    """List the papers waiting for review."""
+    from offprint.review import ReviewQueue
+
+    queue = ReviewQueue()
+    entries, unreadable = queue.list_entries(include_inactive=all_entries)
+    for entry in entries:
+        checks = ", ".join(entry.failed_checks)
+        typer.echo(f"{entry.id}  {entry.status}  {entry.title}  [{checks}]")
+    for problem in unreadable:
+        typer.echo(f"offprint review: {problem}", err=True)
+    if not entries:
+        typer.echo("No papers in review.", err=True)
+
+
+_EntryId = Annotated[
+    str, typer.Argument(metavar="ID", help="An id from `review list`, or the start of one.")
+]
+
+
+@review_app.command("show")
+def review_show(entry_id: _EntryId) -> None:
+    """Show a paper's QA report and where its evidence is."""
+    from offprint.review import ReviewError, ReviewQueue
+
+    try:
+        entry = ReviewQueue().show(entry_id)
+        typer.echo((entry.directory / "qa.md").read_text(encoding="utf-8"))
+    except (ReviewError, OSError) as error:
+        raise _review_failed(error) from error
+    typer.echo(f"Evidence: {entry.directory}")
+    for note in entry.metadata["notes"]:
+        typer.echo(f"- {note}")
+
+
+@review_app.command("prompt")
+def review_prompt(entry_id: _EntryId) -> None:
+    """Print a self-contained repair brief for a coding agent."""
+    from offprint.review import ReviewError, ReviewQueue
+
+    try:
+        typer.echo(ReviewQueue().prompt(entry_id))
+    except ReviewError as error:
+        raise _review_failed(error) from error
+
+
+@review_app.command("dismiss")
+def review_dismiss(entry_id: _EntryId) -> None:
+    """Take a paper off the list. Its evidence stays."""
+    from offprint.review import ReviewError, ReviewQueue
+
+    try:
+        entry = ReviewQueue().dismiss(entry_id)
+    except ReviewError as error:
+        raise _review_failed(error) from error
+    typer.echo(f"Dismissed {entry.id}")
+
+
+@review_app.command("retry")
+def review_retry(
+    entry_id: Annotated[
+        str | None,
+        typer.Argument(metavar="[ID]", help="An id from `review list`, or the start of one."),
+    ] = None,
+    all_entries: Annotated[bool, typer.Option("--all", help="Retry every pending paper.")] = False,
+) -> None:
+    """Convert a queued paper again, after a repair. Never sends email.
+
+    Exits 1 if a conversion failed and 3 if a paper still needs review.
+    """
+    from offprint.review import ReviewError, ReviewQueue
+
+    if (entry_id is None) != all_entries:
+        raise typer.BadParameter("give either an ID or --all")
+    queue = ReviewQueue()
+    try:
+        results = queue.retry_all() if entry_id is None else (queue.retry(entry_id),)
+    except ReviewError as error:
+        raise _review_failed(error) from error
+    for result in results:
+        typer.echo(f"{result.id}  {result.status}: {result.message}", err=True)
+        if result.epub is not None:
+            typer.echo(result.epub)
+    if any(result.status == "failed" for result in results):
+        raise typer.Exit(code=1)
+    if any(result.status == "pending" for result in results):
+        raise typer.Exit(code=_REVIEW_EXIT_CODE)
+
+
+def _review_failed(error: Exception) -> typer.Exit:
+    typer.echo(f"offprint review: {error}", err=True)
+    return typer.Exit(code=1)

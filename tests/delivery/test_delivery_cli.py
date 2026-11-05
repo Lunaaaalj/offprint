@@ -9,7 +9,7 @@ import pytest
 from delivery_support import Inbox
 from typer.testing import CliRunner
 
-from offprint import pipeline, qa
+from offprint import cli, pipeline, qa
 from offprint.cli import app
 
 CONFIG = """
@@ -148,6 +148,8 @@ def converted(monkeypatch: pytest.MonkeyPatch, epub: Path):
         )
         monkeypatch.setattr(pipeline, "convert_to_epub", lambda *a, **k: conversion)
         monkeypatch.setattr(qa, "summary", lambda report, path: f"QA {report.verdict}")
+        # The stand-in isn't a whole conversion, and tests/review covers the queue.
+        monkeypatch.setattr(cli, "_update_queue", lambda _: None)
 
     return make
 

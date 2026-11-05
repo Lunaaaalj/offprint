@@ -105,6 +105,7 @@ offprint convert paper.tar.gz -o build/    # LaTeX, as arXiv serves it
 offprint resolve 10.3389/frai.2026.1748985 # find the best source and cache it
 offprint convert 10.3389/frai.2026.1748985 # → 10.3389_frai.2026.1748985.epub, from the cache
 offprint preview build/paper.epub          # → Kindle-sized PNGs in build/paper.preview/
+offprint review list                       # papers that failed QA, with what it takes to fix them
 offprint convert paper.pdf --send          # convert, and email it to your Kindle if it passed QA
 offprint send build/paper.epub --dry-run   # write the .eml instead of sending
 ```
@@ -134,6 +135,8 @@ matching. Missing or malformed files stop conversion with a diagnostic; there is
 fallback to another profile. This does not add support for new layout types or an ML fallback.
 
 `convert` prints the EPUB's path on stdout and a QA summary on stderr, and writes `<stem>.qa.json` and `<stem>.qa.md` next to the book. If the verdict is `review`, it exits 3 and the book is still there to look at. See [`docs/qa.md`](docs/qa.md). Anything the adapter couldn't map (`jats.*` and `latex.*` codes), or the equation stage or the renderer had to change (`math.*` and `epub.*` codes), is on stderr and in the report.
+
+A paper in `review` is also kept in the review queue, with its source, its IR, the report, renders of the flagged pages and crops of the flagged places. `offprint review prompt ID` writes the brief for repairing it, for you or a coding agent, and `offprint review retry ID` converts it again afterwards. See [`docs/review.md`](docs/review.md).
 
 `resolve` also downloads a JATS article's figures, from NCBI's [PMC Open Access dataset](https://pmc.ncbi.nlm.nih.gov/tools/pmcaws/), into the cache. Its report says how many arrived. A figure that's missing stops `convert` with `jats.graphic_missing`, because a book must not lose a figure quietly. A publisher's own XML has no such dataset behind it, so its figures can't be fetched yet.
 

@@ -91,7 +91,7 @@ def test_a_traversing_doi_is_still_syntactically_a_doi() -> None:
         ("   ", "empty"),
         ("paper.docx", "can't tell"),
         ("hello", "can't tell"),
-        ("paper.tar", "can't tell"),
+        ("paper.gz", "can't tell"),
         ("10.12/too-short-prefix", "can't tell"),
         ("10.1000", "can't tell"),
         ("10.1000/", "can't tell"),

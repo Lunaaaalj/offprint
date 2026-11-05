@@ -65,6 +65,9 @@ _LOCAL_SUFFIXES: tuple[tuple[str, SourceTier], ...] = (
     (".pdf", "pdf"),
     (".xml", "jats"),
     (".tar.gz", "latex"),
+    # What the cache calls arXiv's other forms: the review queue converts copies of them.
+    (".tex.gz", "latex"),
+    (".tar", "latex"),
 )
 
 

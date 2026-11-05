@@ -6,6 +6,7 @@ Most maths and quant-finance papers are on arXiv, with their source. It's the on
 offprint resolve arXiv:2611.07303   # downloads and caches the source, and arXiv's metadata
 offprint convert arXiv:2611.07303   # no network from here on
 offprint convert paper.tar.gz       # a local source works too, but says nothing about its license
+                                    # (also .tar, and a single .tex.gz)
 ```
 
 ## The stages
