@@ -29,6 +29,8 @@ class PdfResult:
     document: Document
     problems: tuple[Problem, ...]
     """What the adapter couldn't place, for the QA gate."""
+    profile: str | None = None
+    """The name of the profile that was used."""
 
 
 def read_pdf(path: Path, profile: Profile | None = None) -> PdfResult:
@@ -46,7 +48,7 @@ def read_pdf(path: Path, profile: Profile | None = None) -> PdfResult:
             pdf_metadata=citation_metadata(pdf),
             problems=problems,
         )
-    return PdfResult(document, tuple(problems))
+    return PdfResult(document, tuple(problems), profile.name)
 
 
 def convert_pdf(path: Path, profile: Profile | None = None) -> Document:

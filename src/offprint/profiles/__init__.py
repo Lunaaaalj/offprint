@@ -61,6 +61,12 @@ def load_profile(name: str) -> Profile:
     return _parse(file.read_text(encoding="utf-8"), file.name)
 
 
+def packaged_profile_path(name: str) -> Path | None:
+    """The file of a profile shipped with the package, for someone to read or repair."""
+    path = Path(str(resources.files(__package__) / f"{name}.yaml"))
+    return path if path.is_file() else None
+
+
 def available_profiles() -> tuple[str, ...]:
     names = (Path(item.name) for item in resources.files(__package__).iterdir())
     return tuple(sorted(path.stem for path in names if path.suffix == ".yaml"))

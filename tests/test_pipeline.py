@@ -31,7 +31,7 @@ from offprint.ir import (
     Text,
 )
 from offprint.pipeline import combine_meta, convert_to_epub, output_stem
-from offprint.render.epub import EpubResult
+from offprint.render.epub import EpubResult, render_epub
 from offprint.sources import ArxivId, Doi, Resolution, cache, crossref, detect_input
 
 PDF = Path(__file__).parent / "fixtures" / "frontiers-frai-2026-1748985" / "paper.pdf"
@@ -168,6 +168,8 @@ def test_crossrefs_placeholder_title_never_replaces_a_real_one() -> None:
         ("10.3389/frai.2026.1748985", "10.3389_frai.2026.1748985"),
         ("2401.01234v2", "2401.01234v2"),
         ("hep-th/9901001", "hep-th_9901001"),
+        ("in/2611.07303.tar.gz", "2611.07303"),
+        ("in/source.tex.gz", "source"),
     ],
 )
 def test_output_stem(text: str, stem: str) -> None:
@@ -399,8 +401,9 @@ def test_rendering_problems_are_printed_after_the_path(
     assert "epub.link_dropped: a link went away" in result.stderr
 
 
-def _render_with_a_problem(_: Document, path: Path, cover: bytes | None = None) -> EpubResult:
-    return EpubResult(path, (Problem("epub.link_dropped", "a link went away"),))
+def _render_with_a_problem(doc: Document, path: Path, cover: bytes | None = None) -> EpubResult:
+    rendered = render_epub(doc, path, cover=cover)
+    return replace(rendered, problems=(Problem("epub.link_dropped", "a link went away"),))
 
 
 def test_the_resolvers_metadata_reaches_the_book(
@@ -499,7 +502,9 @@ LATEX_DOC = Document(
 def test_convert_renders_latex_and_reports_what_it_could_not(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr(pipeline, "_read_document", lambda _resolution, _profile: (LATEX_DOC, ()))
+    monkeypatch.setattr(
+        pipeline, "_read_document", lambda _resolution, _profile: (LATEX_DOC, (), None)
+    )
     result = convert_to_epub(str(PDF), tmp_path, cover=False)
     codes = [(problem.code, problem.block_id) for problem in result.problems]
     assert codes == [("math.render_failed", "bad"), ("epub.equation_text_fallback", "bad")]

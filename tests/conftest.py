@@ -28,6 +28,7 @@ def fixtures() -> Callable[[str], Path]:
 def _isolate(monkeypatch: pytest.MonkeyPatch, root: Path) -> None:
     monkeypatch.setenv("OFFPRINT_CACHE_DIR", str(root / "cache"))
     monkeypatch.setenv("OFFPRINT_CONFIG_FILE", str(root / "no-such-config.toml"))
+    monkeypatch.setenv("OFFPRINT_REVIEW_DIR", str(root / "review"))
     monkeypatch.delenv("OFFPRINT_CONTACT_EMAIL", raising=False)
 
 
