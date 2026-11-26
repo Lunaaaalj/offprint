@@ -15,18 +15,21 @@ from offprint.adapters.pdf import PdfResult, read_pdf
 from offprint.adapters.pdf.assemble import TableElement, page_elements
 from offprint.adapters.pdf.extract import open_pdf, read_pages
 from offprint.adapters.pdf.tables import (
-    band_lines,
     clean_table,
-    fit_to_lines,
-    header_from_bands,
     merged_row_problems,
     merged_rows,
-    split_band,
-    split_rows_at_baselines,
     table_options,
     trim_detections,
 )
-from offprint.cleanup import TableOptions, cell_text, plain_text
+from offprint.cleanup import (
+    TableOptions,
+    cell_text,
+    fit_to_lines,
+    header_from_bands,
+    plain_text,
+    split_rows_at_baselines,
+)
+from offprint.cleanup.table_rows import band_lines, split_band
 from offprint.extraction import ExtractedTable, Line, Span, TableCell, TextBlock
 from offprint.ir import Document, Table
 from offprint.profiles import Profile, load_profile
