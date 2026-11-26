@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from offprint.adapters.pdf import convert_pdf
+from offprint.adapters.pdf import PdfResult, read_pdf
 from offprint.adapters.pdf.assemble import TableElement, page_elements
 from offprint.adapters.pdf.extract import open_pdf, read_pages
 from offprint.adapters.pdf.tables import (
@@ -423,23 +423,6 @@ def cleaned_tables(pages, profile: Profile) -> list[ExtractedTable]:
     ]
 
 
-def test_the_fixture_tables_have_no_merged_rows(pages) -> None:
-    problems = [p for t in cleaned_tables(pages, NEURIPS) for p in merged_row_problems(t, NEURIPS)]
-
-    assert problems == []
-
-
-def test_the_fixture_tables_collapse_without_baseline_rows_and_the_check_says_so(pages) -> None:
-    tables = replace(NEURIPS.tables, baseline_rows=None, line_tolerance=2.5)
-    profile = replace(NEURIPS, tables=tables)
-
-    options = table_options(profile)
-
-    found = [t.page for t in cleaned_tables(pages, profile) if merged_rows(t, options)]
-
-    assert found == [12, 13, 14, 14, 15]
-
-
 def test_the_fixture_tables_have_a_row_per_line(pages) -> None:
     rows = [len(t.rows) for t in cleaned_tables(pages, NEURIPS)]
 
@@ -447,8 +430,44 @@ def test_the_fixture_tables_have_a_row_per_line(pages) -> None:
 
 
 @pytest.fixture(scope="module")
-def doc() -> Document:
-    return convert_pdf(PDF)
+def converted() -> PdfResult:
+    return read_pdf(PDF)
+
+
+@pytest.fixture(scope="module")
+def collapsed_conversion() -> PdfResult:
+    """The fixture read as a profile without `baseline_rows` reads it: rows between rules merge."""
+    tables = replace(NEURIPS.tables, baseline_rows=None, line_tolerance=2.5)
+    return read_pdf(PDF, replace(NEURIPS, tables=tables))
+
+
+@pytest.fixture(scope="module")
+def doc(converted: PdfResult) -> Document:
+    return converted.document
+
+
+def merged_pages(result: PdfResult) -> list[int | None]:
+    return [p.page for p in result.problems if p.code == "table.merged_rows"]
+
+
+def test_the_adapter_reports_no_merged_rows_in_the_fixture(converted: PdfResult) -> None:
+    assert merged_pages(converted) == []
+
+
+def test_the_adapter_reports_the_rows_that_collapse_without_baseline_rows(
+    collapsed_conversion: PdfResult,
+) -> None:
+    # Tables 1 to 4 and 6; table 5 is split per line by detection itself.
+    assert merged_pages(collapsed_conversion) == [12, 12, 13, 14, 14, 15]
+
+
+def test_merged_rows_are_found_on_cleaned_tables_of_every_page(pages) -> None:
+    profile = replace(NEURIPS, tables=replace(NEURIPS.tables, baseline_rows=None))
+    options = table_options(profile)
+
+    found = [t.page for t in cleaned_tables(pages, profile) if merged_rows(t, options)]
+
+    assert found == [12, 13, 14, 14, 15]
 
 
 def rows_of(doc: Document, number: str) -> list[list[str]]:

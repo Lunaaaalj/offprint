@@ -18,6 +18,7 @@ from offprint.adapters.pdf.roles import block_role, block_text, first_span
 from offprint.adapters.pdf.tables import (
     clean_table,
     drop_detections_in_figures,
+    merged_row_problems,
     table_options,
     trim_detections,
 )
@@ -428,6 +429,8 @@ def page_elements(
         span for block in blocks for line in block.lines for span in line.spans if span.text.strip()
     ]
     table_elements = _tables(page, tables, captions, spans, profile)
+    for element in table_elements:
+        problems.extend(merged_row_problems(element.table, profile))
 
     occupied = [t.bbox for t in tables] + [f.crop_box for f in figures]
     texts, pieces = _text_elements(page, blocks, captions, occupied, profile, problems)
