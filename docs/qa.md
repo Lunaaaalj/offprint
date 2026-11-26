@@ -26,6 +26,7 @@ Ids are stable. Each check has a severity, `error` or `warn`, and a hint for fix
 | `table.width` | error | Every row is as wide as the header. |
 | `table.empty_header` | error | No empty header cells, the symptom of a phantom column. |
 | `table.ref_rows` | error | In a table whose first header is "References", every first cell ends in a year. |
+| `table.merged_rows` | error | No row holds several rows of the source: a cell with two values one above the other, level with lines of the row's other cells. Reported by the PDF adapter, which sees the lines. |
 | `reference.numbering` | error | References numbered `[n]`, `n.`, `(n)` or `n)` run 1..n once each, and none lacks its number. Skipped when fewer than half are numbered. |
 | `pdf.dropped_text` | error | No text is left out for touching a figure or table without being inside it. Text inside a figure is part of its image. |
 | `pdf.unknown_join` | warn | A word made by dropping a line-end hyphen is in the paper or in the dictionary. Only with `line_end_hyphens: vocabulary`. |

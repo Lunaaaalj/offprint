@@ -435,6 +435,23 @@ def test_a_warning_lowers_the_score_but_not_the_verdict(tmp_path: Path) -> None:
     assert run_gate(clean, epub=warning).verdict == "pass"
 
 
+def test_rows_the_adapter_found_merged_fail_table_merged_rows(tmp_path: Path) -> None:
+    clean = tiny()
+    book = render_epub(clean, tmp_path / "t.epub")
+    message = "page 3: row 1 of a table holds several rows: 'A B | 24.6 25.1'"
+    merged = replace(book, problems=(Problem("table.merged_rows", message, page=3),))
+
+    report = run_gate(clean, epub=merged)
+
+    def status(report) -> tuple[str, int]:
+        result = next(result for result in report.checks if result.id == "table.merged_rows")
+        return result.status, result.findings
+
+    assert status(report) == ("fail", 1)
+    assert report.verdict == "review"
+    assert status(run_gate(clean, epub=book)) == ("pass", 0)
+
+
 def test_the_markdown_says_what_failed_where_and_what_to_try(
     doc: Document, evidence: SourceEvidence
 ) -> None:

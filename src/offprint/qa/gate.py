@@ -33,8 +33,10 @@ _IR_CODES = (
     "heading.jump",
 )
 # Problems the adapter, the equation stage and the renderer reported, in `EpubResult.problems`.
-_CONVERSION_CODES = tuple(
-    check.id for check in CHECKS if check.id.startswith(("epub.", "jats.", "math.", "pdf."))
+# `table.merged_rows` needs the cells' lines, which only the adapter has.
+_CONVERSION_CODES = (
+    *(check.id for check in CHECKS if check.id.startswith(("epub.", "jats.", "math.", "pdf."))),
+    "table.merged_rows",
 )
 _COVER_CODES = tuple(check.id for check in CHECKS if check.id.startswith("cover."))
 

@@ -60,6 +60,13 @@ CHECKS: tuple[Check, ...] = (
         "row wasn't joined.",
     ),
     Check(
+        "table.merged_rows",
+        "error",
+        "Rows of the source collapsed into one, with values stacked in a cell. Detection splits "
+        "rows at ruled lines, and a booktabs table has few: set `tables.baseline_rows` in the "
+        "profile.",
+    ),
+    Check(
         "reference.numbering",
         "error",
         "Numbered references aren't 1..n once each, or an entry has no number. A line that ends in "
