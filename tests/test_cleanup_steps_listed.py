@@ -27,6 +27,9 @@ def test_importing_the_package_fills_the_registry() -> None:
         "join_continued_tables": "table",
         "square_rows": "table",
         "pair_captions": "table",
+        "fit_to_lines": "table",
+        "split_rows_at_baselines": "table",
+        "header_from_bands": "table",
     }
 
 

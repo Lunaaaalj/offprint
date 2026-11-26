@@ -7,6 +7,11 @@ from offprint.cleanup.captions import CaptionOptions, merge_touching_blocks, reg
 from offprint.cleanup.paragraphs import ParagraphOptions, join_paragraphs
 from offprint.cleanup.registry import CleanupStep, registered, step
 from offprint.cleanup.runs import drop_prefix, join_runs, plain_text
+from offprint.cleanup.table_rows import (
+    fit_to_lines,
+    header_from_bands,
+    split_rows_at_baselines,
+)
 from offprint.cleanup.tables import (
     TableOptions,
     cell_lines,
@@ -51,7 +56,9 @@ __all__ = [
     "drop_prefix",
     "expand_ligatures",
     "fill_cells_from_spans",
+    "fit_to_lines",
     "fix_combining_marks",
+    "header_from_bands",
     "join_continued_tables",
     "join_header_rows",
     "join_paragraphs",
@@ -67,6 +74,7 @@ __all__ = [
     "script_positions",
     "separate_words",
     "spans_to_runs",
+    "split_rows_at_baselines",
     "square_rows",
     "step",
     "strip_control_characters",
