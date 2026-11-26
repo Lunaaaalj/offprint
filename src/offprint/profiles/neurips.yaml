@@ -58,11 +58,16 @@ tables:
   text_min_lines: 3
   swallow_overlap: 0.6
   keep_margin: 5
-  line_tolerance: 2.5
+  # A superscript such as the −4 of 10⁻⁴ sits 2.5 to 3 points above its line: it must stay on it.
+  line_tolerance: 4
   word_gap: 1
   caption_tolerance: 30
   reference_headers: []
   year_pattern: '\d{4}[a-z]?\)?\s*$'
+  # booktabs: rules only above and below the header and the groups of rows, so rows come from
+  # the text lines. Exponents are set at 7 points against the 9 or 10 of the table's text.
+  baseline_rows:
+    script_ratio: 0.88
 equations:
   zoom: 5
   grayscale: true

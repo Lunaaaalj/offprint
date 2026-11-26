@@ -162,6 +162,20 @@ class Figures:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class BaselineRows:
+    """Split rows where the text sits, for tables ruled only above and below groups of rows.
+
+    Table detection splits rows at ruled lines. A booktabs table has few of them, so the rows
+    between two rules come out as one. With this set, the rows are the text lines of the data
+    columns instead, the band above the first rule is the header, and wrapped rows aren't joined.
+    """
+
+    script_ratio: float
+    """A span smaller than this share of its band's largest size is a sub- or superscript: it
+    joins the row nearest to it instead of starting one."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Tables:
     text_fonts: tuple[str, ...]
     """Running text in these fonts shows that a detected table swallowed a column."""
@@ -174,6 +188,8 @@ class Tables:
     caption_tolerance: float
     reference_headers: tuple[str, ...]
     year_pattern: Regex
+    baseline_rows: BaselineRows | None = None
+    """Leave it out where every row is ruled, or detection splits rows per text line."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
