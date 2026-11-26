@@ -16,9 +16,9 @@ PDF = Path(__file__).parent / "fixtures" / "neurips-2026-2611.09197" / "paper.pd
 # What the gate still reports, each tied to work that isn't done. When one of these is fixed the
 # test fails, and the entry goes: the fixture should end at `pass`.
 OPEN_FINDINGS = {
-    # The booktabs tables have few ruled lines, so detection splits and drops rows (#36, #37).
+    # Tables 1 and 3 leave the head of their first column empty, as booktabs tables do. That's
+    # no phantom column, but the check can't tell yet; a follow-up issue tracks it.
     "table.empty_header",
-    "pdf.dropped_text",
 }
 
 
