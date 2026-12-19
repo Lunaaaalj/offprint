@@ -15,11 +15,11 @@ from offprint.adapters.jats.inline import (
     collapse_label,
     inline_runs,
     read_formula,
-    tidy_runs,
 )
 from offprint.adapters.jats.mathml import tex_text
 from offprint.adapters.jats.tables import read_table
 from offprint.adapters.jats.xml import XLINK_HREF, Element, children, local, text_of
+from offprint.cleanup import tidy_runs
 from offprint.ir import (
     Asset,
     Block,

@@ -1,9 +1,12 @@
 """Helpers for working with IR runs. They hold no judgement, so they aren't cleanup steps."""
 
+import re
 from dataclasses import replace
 
 from offprint.cleanup.text import KeepHyphen, hyphen_break
 from offprint.ir import MathInline, Run, Runs, Text
+
+_SPACES = re.compile(r"[ \t\r\n]+")
 
 
 def plain_text(runs: Runs) -> str:
@@ -80,3 +83,57 @@ def _coalesce(runs: Runs) -> Runs:
         else:
             joined.append(run)
     return tuple(joined)
+
+
+def tidy_runs(runs: Runs) -> Runs:
+    """Collapse whitespace across runs, trim the ends, join neighbours and drop what's empty."""
+    tidy, _ = _collapse(runs, after_space=True)
+    return _merge(_trim_end(tidy))
+
+
+def _collapse(runs: Runs, after_space: bool) -> tuple[Runs, bool]:
+    """Collapse whitespace, carrying over whether the text so far ended in a space."""
+    result: list[Run] = []
+    for run in runs:
+        if isinstance(run, Text):
+            text = _SPACES.sub(" ", run.text)
+            if after_space:
+                text = text.removeprefix(" ")
+            if text:
+                result.append(Text(text))
+                after_space = text.endswith(" ")
+        elif isinstance(run, MathInline):
+            result.append(run)
+            after_space = False
+        else:
+            inner, after_space = _collapse(run.runs, after_space)
+            if inner:
+                result.append(replace(run, runs=inner))
+    return tuple(result), after_space
+
+
+def _trim_end(runs: Runs) -> Runs:
+    if not runs:
+        return runs
+    last = runs[-1]
+    if isinstance(last, Text):
+        text = last.text.rstrip(" ")
+        return runs[:-1] + ((Text(text),) if text else ())
+    if isinstance(last, MathInline):
+        return runs
+    inner = _trim_end(last.runs)
+    if not inner:
+        return _trim_end(runs[:-1])
+    return runs[:-1] + (replace(last, runs=inner),)
+
+
+def _merge(runs: Runs) -> Runs:
+    merged: list[Run] = []
+    for run in runs:
+        if isinstance(run, Text) and merged and isinstance(merged[-1], Text):
+            merged[-1] = Text(merged[-1].text + run.text)
+        elif isinstance(run, Text | MathInline):
+            merged.append(run)
+        else:
+            merged.append(replace(run, runs=_merge(run.runs)))
+    return tuple(merged)
