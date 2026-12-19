@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/" 
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd">
+    <responseDate>2026-12-19T22:26:50Z</responseDate>
+                <request verb="GetRecord" identifier="oai:arXiv.org:2611.07303" metadataPrefix="arXiv">http://oaipmh.arxiv.org/oai</request>
+
+
+    <GetRecord>
+                <record>
+                <header>
+        <identifier>oai:arXiv.org:2611.07303</identifier>
+        <datestamp>2026-11-10</datestamp>
+            <setSpec>math:math:CO</setSpec>
+            <setSpec>math:math:NT</setSpec>
+    </header>
+
+            <metadata>
+                        <arXiv xmlns="http://arxiv.org/OAI/arXiv/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://arxiv.org/OAI/arXiv/ https://oaipmh.arxiv.org/OAI/arXiv.xsd">
+        <id>2611.07303</id>
+        <created>2026-11-09</created>
+            <updated>2026-11-10</updated>
+        <authors>
+                <author>
+                    <keyname>Awan</keyname>
+                        <forenames>Saad A.</forenames>
+                </author>
+                <author>
+                    <keyname>Miller</keyname>
+                        <forenames>Steven J.</forenames>
+                </author>
+                <author>
+                    <keyname>Nguyen</keyname>
+                        <forenames>Linh</forenames>
+                </author>
+                <author>
+                    <keyname>Senger</keyname>
+                        <forenames>Steven</forenames>
+                </author>
+                <author>
+                    <keyname>Wong</keyname>
+                        <forenames>Elvis</forenames>
+                </author>
+        </authors>
+        <title>Gaps in the Most Frequent Sizes of Integer Sumsets</title>
+            <categories>math.CO math.NT</categories>
+            <comments>19 pages. Lean 4 formalization included as ancillary files</comments>
+            <msc-class>11B13 (Primary), 11B30 (Secondary)</msc-class>
+            <license>http://creativecommons.org/licenses/by/4.0/</license>
+            <abstract>Nathanson observed that, for four-element sets $A$ of integers, the most frequent sizes of the iterated sumset $hA$ are separated by triangular numbers. Senger proved this and suggested an analogue for larger sets. We establish this pattern for $k$-element subsets of $\{1,\ldots,q\}$, for every fixed $k\geq3$, where $h\geq2$ is either fixed or grows slower than $q^{1/(2k-1)}$. As $q\to\infty$, almost every such set has the largest possible $h$-fold sumset, and almost every exception has one of $h-1$ explicit smaller sizes. The differences between consecutive sizes among these $h$ values are consecutive $(k-2)$-dimensional simplex numbers.</abstract>
+    </arXiv>
+
+            </metadata>
+        </record>
+
+    </GetRecord>
+</OAI-PMH>

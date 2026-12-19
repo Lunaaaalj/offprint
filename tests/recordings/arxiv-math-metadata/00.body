@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/KgzEj64SP3YYuQ91k12PdeccPtk</id>
+  <title>arXiv Query: search_query=&amp;id_list=2611.07303&amp;start=0&amp;max_results=10</title>
+  <updated>2026-12-19T22:46:23Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=10&amp;id_list=2611.07303" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>10</opensearch:itemsPerPage>
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2611.07303v2</id>
+    <title>Gaps in the Most Frequent Sizes of Integer Sumsets</title>
+    <updated>2026-11-09T14:48:06Z</updated>
+    <link href="https://arxiv.org/abs/2611.07303v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.07303v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Nathanson observed that, for four-element sets $A$ of integers, the most frequent sizes of the iterated sumset $hA$ are separated by triangular numbers. Senger proved this and suggested an analogue for larger sets. We establish this pattern for $k$-element subsets of $\{1,\ldots,q\}$, for every fixed $k\geq3$, where $h\geq2$ is either fixed or grows slower than $q^{1/(2k-1)}$. As $q\to\infty$, almost every such set has the largest possible $h$-fold sumset, and almost every exception has one of $h-1$ explicit smaller sizes. The differences between consecutive sizes among these $h$ values are consecutive $(k-2)$-dimensional simplex numbers.</summary>
+    <category term="math.CO" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="math.NT" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-05T01:38:11Z</published>
+    <arxiv:comment>19 pages. Lean 4 formalization included as ancillary files</arxiv:comment>
+    <arxiv:primary_category term="math.CO"/>
+    <author>
+      <name>Saad A. Awan</name>
+    </author>
+    <author>
+      <name>Steven J. Miller</name>
+    </author>
+    <author>
+      <name>Linh Nguyen</name>
+    </author>
+    <author>
+      <name>Steven Senger</name>
+    </author>
+    <author>
+      <name>Elvis Wong</name>
+    </author>
+  </entry>
+</feed>

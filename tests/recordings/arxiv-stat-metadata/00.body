@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/w2YqQFQCR3lsOyu5NJPIYfzYI7w</id>
+  <title>arXiv Query: search_query=&amp;id_list=2611.06376&amp;start=0&amp;max_results=10</title>
+  <updated>2026-12-19T22:46:24Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=10&amp;id_list=2611.06376" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>10</opensearch:itemsPerPage>
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2611.06376v2</id>
+    <title>An Exact Poisson Mixture Representation of Siler Remaining Life Expectancy</title>
+    <updated>2026-11-07T20:12:38Z</updated>
+    <link href="https://arxiv.org/abs/2611.06376v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.06376v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The Siler model describes mortality from birth to old age as the sum of a declining immaturity hazard, a constant background hazard, and an increasing senescence hazard. Its remaining life expectancy has no known closed form, and numerical evaluation alone does not reveal how the immaturity hazard enters it. We show that the remaining-lifetime distribution at age $x$ is Gompertz--Makeham with a Poisson-distributed Makeham term. Successive Makeham terms differ by the rate at which immaturity mortality declines, and the Poisson mean is the cumulative immaturity hazard remaining after age $x$. In a latent-clock construction, individuals carry a Poisson number of constant-rate clocks, and selection removes those carrying more clocks first. Integrating the mixture yields an exact series for remaining life expectancy with a closed-form truncation bound. The life expectancy lost to immaturity mortality is close to the probability of carrying a clock times life expectancy with that hazard removed, with a closed-form error bound. In annual fits to Swedish female mortality, this loss at birth fell from 4.3 years in 1900 to less than 0.01 years in 2020, a decline equal to 15\% of the gain in life expectancy at birth, and the approximation was always within 0.06 years.</summary>
+    <category term="stat.AP" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="math.CA" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="math.PR" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="q-bio.PE" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="stat.ME" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-04T11:36:05Z</published>
+    <arxiv:comment>17 pages, 4 figures, 1 table. Code and data: https://github.com/scpatricio/siler-poisson-mixture</arxiv:comment>
+    <arxiv:primary_category term="stat.AP"/>
+    <author>
+      <name>Silvio C. Patricio</name>
+    </author>
+  </entry>
+</feed>

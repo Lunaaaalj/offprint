@@ -1,0 +1,26 @@
+{
+  "synthetic": false,
+  "recorded": "2026-12-19",
+  "input": "2611.07303",
+  "notes": "Real responses. Email addresses in bodies are replaced; nothing else changed.",
+  "exchanges": [
+    {
+      "method": "GET",
+      "url": "https://export.arxiv.org/api/query?id_list=2611.07303",
+      "status": 200,
+      "headers": {
+        "content-type": "application/atom+xml; charset=utf-8"
+      },
+      "body": "00.body"
+    },
+    {
+      "method": "GET",
+      "url": "https://oaipmh.arxiv.org/oai?verb=GetRecord&identifier=oai:arXiv.org:2611.07303&metadataPrefix=arXiv",
+      "status": 200,
+      "headers": {
+        "content-type": "text/xml"
+      },
+      "body": "01.body"
+    }
+  ]
+}

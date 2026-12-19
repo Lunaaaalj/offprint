@@ -143,6 +143,14 @@ def test_each_side_fills_the_other_sides_gaps() -> None:
     assert combine_meta(EXTRACTED, RESOLVED).arxiv_id == "2401.01234"
 
 
+def test_the_registry_wins_on_authors_a_latex_source_spells_differently() -> None:
+    latex = replace(EXTRACTED, source_tier="latex")
+    same = replace(latex, authors=tuple(replace(a, affiliations=("X",)) for a in RESOLVED.authors))
+
+    assert combine_meta(latex, RESOLVED).authors == RESOLVED.authors
+    assert combine_meta(same, RESOLVED).authors == same.authors
+
+
 def test_crossrefs_placeholder_title_never_replaces_a_real_one() -> None:
     resolved = Meta(title="10.1/UPPER", doi="10.1/upper")
 
@@ -213,23 +221,20 @@ def test_an_uncached_identifier_names_the_resolve_command(text: str, no_network:
     assert f"run `offprint resolve {text}`" in result.stderr
 
 
-def test_a_source_without_an_adapter_names_its_issue(tmp_path: Path) -> None:
-    cached_entry(DOI, tmp_path, filename="source.tar.gz", body=b"source")
+@pytest.mark.parametrize("cached", [True, False], ids=["cached", "local"])
+def test_a_latex_source_that_cant_be_read_says_why(cached: bool, tmp_path: Path) -> None:
+    if cached:
+        cached_entry(DOI, tmp_path, filename="source.tar.gz", body=b"source")
+        source: str | Path = DOI
+    else:
+        source = tmp_path / "paper.tar.gz"
+        source.write_bytes(b"source")
 
-    result = run(DOI, "-o", tmp_path / "out")
+    result = run(source, "-o", tmp_path / "out")
 
     assert result.exit_code == 1
-    assert "#11" in result.stderr
+    assert "neither a tar archive nor a LaTeX file" in result.stderr
     assert not (tmp_path / "out").exists()
-
-
-def test_a_local_source_without_an_adapter_names_its_issue(tmp_path: Path) -> None:
-    (tmp_path / "paper.tar.gz").write_bytes(b"source")
-
-    result = run(tmp_path / "paper.tar.gz", "-o", tmp_path / "out")
-
-    assert result.exit_code == 1
-    assert "#11" in result.stderr
 
 
 @pytest.mark.parametrize("cached", [True, False], ids=["cached", "local"])

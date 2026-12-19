@@ -46,6 +46,9 @@ SCENARIOS = {
 METADATA = {
     # The NeurIPS fixture: CC BY 4.0 on arXiv, but its PDF prints no licence (#60).
     "arxiv-neurips-metadata": "2611.09197",
+    # The LaTeX fixtures, both CC BY 4.0. The sources themselves are in tests/fixtures (#11).
+    "arxiv-math-metadata": "2611.07303",
+    "arxiv-stat-metadata": "2611.06376",
 }
 _EMAIL = re.compile(rb"[\w.+-]+\\?@[\w-]+\.[\w.-]*\w")
 

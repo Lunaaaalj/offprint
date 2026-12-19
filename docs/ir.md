@@ -11,7 +11,7 @@ Every block has an `id`, unique in the document, and `Document.provenance[id]` s
 | Block | Use it for | Notes |
 |---|---|---|
 | `Heading(level, runs, number?)` | Section titles | `level` starts at 1. `number` is the label from the source ("2.1"), not part of `runs`. |
-| `Paragraph(runs, role?)` | Running text | `role`: `body` (default), `abstract`, `small` (footnote-size text such as credits) or `meta` (front matter such as a citation line). |
+| `Paragraph(runs, role?)` | Running text | `role`: `body` (default), `abstract`, `small` (footnote-size text such as credits), `meta` (front matter such as a citation line) or `statement` (a theorem, a definition and the like, whose name and number are the first run, in bold). |
 | `ListItem(runs, ordered?, depth?)` | One list entry | Consecutive items form a list. `depth` starts at 0. |
 | `Equation(alt, number?, latex?, asset?)` | Display math | Needs `latex`, an image `asset` or both. PDF adapters crop an image and put the extracted text in `alt`. LaTeX and JATS adapters set `latex`, and [the equation stage](equations.md) adds the `asset`. |
 | `Figure(number, asset, caption, alt?)` | A captioned image | `alt` holds recovered alt-text, such as the PDF's ActualText. |

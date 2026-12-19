@@ -32,10 +32,11 @@ _IR_CODES = (
     "heading.level",
     "heading.jump",
 )
+_STAGES = ("epub.", "jats.", "latex.", "math.", "pdf.")
 # Problems the adapter, the equation stage and the renderer reported, in `EpubResult.problems`.
 # `table.merged_rows` needs the cells' lines, which only the adapter has.
 _CONVERSION_CODES = (
-    *(check.id for check in CHECKS if check.id.startswith(("epub.", "jats.", "math.", "pdf."))),
+    *(check.id for check in CHECKS if check.id.startswith(_STAGES)),
     "table.merged_rows",
 )
 _COVER_CODES = tuple(check.id for check in CHECKS if check.id.startswith("cover."))

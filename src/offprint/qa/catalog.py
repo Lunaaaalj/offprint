@@ -185,6 +185,66 @@ CHECKS: tuple[Check, ...] = (
         "metadata.",
     ),
     Check(
+        "latex.missing_file",
+        "error",
+        "The paper includes a file that isn't in its source, so a part of it may be missing.",
+    ),
+    Check(
+        "latex.figure_without_image",
+        "error",
+        "The source has a figure with no image, so the book only has its text.",
+    ),
+    Check(
+        "latex.fragment_failed",
+        "error",
+        "This needs TeX to draw it as an image, and the book doesn't have it. Install TeX Live or "
+        "MacTeX, or check the message for what TeX rejected.",
+    ),
+    Check(
+        "latex.unreadable_part",
+        "error",
+        "Pandoc gave up on a part of the paper, so it's plain text, without its formulas. Find "
+        "what it can't read, and add a step to `adapters/latex/normalize.py`.",
+    ),
+    Check(
+        "latex.bibliography_failed",
+        "error",
+        "The `.bib` file can't be read, so the book has no reference list.",
+    ),
+    Check(
+        "latex.unresolved_citation",
+        "error",
+        "The text cites something that isn't in the reference list, so it reads `[?]`.",
+    ),
+    Check(
+        "latex.unresolved_reference",
+        "warn",
+        "A cross-reference points to a label the mapping didn't find, so it reads `??`. LaTeX "
+        "prints the same when the label doesn't exist.",
+    ),
+    Check(
+        "latex.unknown_formula",
+        "error",
+        "An environment that nobody knows holds a formula. It's drawn as an image, but if it "
+        "prints a number, the ones after it are off. Teach `adapters/latex/displays.py` about it.",
+    ),
+    Check(
+        "latex.unknown_command",
+        "warn",
+        "A command has no mapping. Its arguments are kept as text. Add it to `layout_commands` in "
+        "`adapters/latex/classes.yaml` if it prints nothing.",
+    ),
+    Check(
+        "latex.unknown_environment",
+        "warn",
+        "An environment has no mapping. Its content is kept, without the environment's styling.",
+    ),
+    Check(
+        "latex.fragment_drawn",
+        "warn",
+        "Drawn with TeX as an image, so the reader can't reflow it. Check that it reads well.",
+    ),
+    Check(
         "math.renderer_unavailable",
         "error",
         "Chromium couldn't start, so no LaTeX was typeset and every such equation is plain text. "
