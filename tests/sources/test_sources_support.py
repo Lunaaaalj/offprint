@@ -198,9 +198,10 @@ def _tar() -> bytes:
 @pytest.mark.parametrize(
     ("body", "kind"),
     [
-        (gzip.compress(_tar()), "tar.gz"),
+        # A fixed time: these bytes are the tests' names, which pytest-xdist's workers must share.
+        (gzip.compress(_tar(), mtime=0), "tar.gz"),
         (_tar(), "tar"),
-        (gzip.compress(rb"\documentclass{article}"), "tex.gz"),
+        (gzip.compress(rb"\documentclass{article}", mtime=0), "tex.gz"),
         (b"%PDF-1.5 ...", "pdf"),
         (b"<html>rate limited</html>", "unknown"),
         (b"\x1f\x8bbroken", "unknown"),
