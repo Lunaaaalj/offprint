@@ -24,7 +24,7 @@ Ids are stable. Each check has a severity, `error` or `warn`, and a hint for fix
 | `counts.tables` | error | The same for tables. "(Continued)" captions aren't new tables. |
 | `counts.equations` | error | Equation numbers in the source == numbers in the IR, 1..n, once each. |
 | `table.width` | error | Every row is as wide as the header. |
-| `table.empty_header` | error | No empty header cells, the symptom of a phantom column. |
+| `table.empty_header` | error | No empty header cells, the symptom of a phantom column. The first column may have none if it holds row labels, with values beside them. |
 | `table.ref_rows` | error | In a table whose first header is "References", every first cell ends in a year. |
 | `table.merged_rows` | error | No row holds several rows of the source: a cell with two values one above the other, level with lines of the row's other cells. Reported by the PDF adapter, which sees the lines. |
 | `reference.numbering` | error | References numbered `[n]`, `n.`, `(n)` or `n)` run 1..n once each, and none lacks its number. Skipped when fewer than half are numbered. |

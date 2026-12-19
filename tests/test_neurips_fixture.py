@@ -13,14 +13,6 @@ from offprint.pipeline import convert_to_epub
 
 PDF = Path(__file__).parent / "fixtures" / "neurips-2026-2611.09197" / "paper.pdf"
 
-# What the gate still reports, each tied to work that isn't done. When one of these is fixed the
-# test fails, and the entry goes: the fixture should end at `pass`.
-OPEN_FINDINGS = {
-    # Tables 1 and 3 leave the head of their first column empty, as booktabs tables do. That's
-    # no phantom column, but the check can't tell yet; a follow-up issue tracks it.
-    "table.empty_header",
-}
-
 
 @pytest.fixture(scope="module")
 def golden(tmp_path_factory: pytest.TempPathFactory):
@@ -42,13 +34,13 @@ def test_the_fixture_converts_without_a_profile_flag(golden) -> None:
     assert conversion.path.exists()
 
 
-def test_the_report_lists_only_findings_that_are_still_open(golden) -> None:
+def test_the_fixture_passes_the_gate(golden) -> None:
     report = golden[1].report
 
     failed = {result.id for result in report.checks if result.status == "fail"}
 
-    assert failed == OPEN_FINDINGS, [f.message for f in report.findings]
-    assert report.verdict == "review"
+    assert failed == set(), [f.message for f in report.findings]
+    assert report.verdict == "pass"
 
 
 def test_the_fixture_has_the_counts_of_its_source_md(golden) -> None:

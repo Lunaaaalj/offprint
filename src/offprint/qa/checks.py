@@ -109,17 +109,31 @@ def _tables(doc: Document) -> Iterable[Table]:
     return (block for block in doc.blocks if isinstance(block, Table))
 
 
+def _is_stub_header(table: Table, column: int) -> bool:
+    """Whether an empty header is over the row labels, which need no name of their own.
+
+    Only the first column can hold them, beside a column with a name. A label has a value beside
+    it there: when detection cuts a column in two, the text is in one half or the other.
+    """
+    named = len(table.header) > 1 and bool(plain_text(table.header[1]).strip())
+    return (column == 0 and named) and any(
+        plain_text(row[0]).strip() and plain_text(row[1]).strip()
+        for row in table.rows
+        if len(row) > 1
+    )
+
+
 def table_empty_header(doc: Document) -> Outcome:
     return Outcome(
         findings=tuple(
             finding(
                 "table.empty_header",
-                f"table {table.number} has an empty header in column {index}",
+                f"table {table.number} has an empty header in column {column + 1}",
                 block_id=table.id,
             )
             for table in _tables(doc)
-            for index, cell in enumerate(table.header, start=1)
-            if not plain_text(cell)
+            for column, cell in enumerate(table.header)
+            if not plain_text(cell) and not _is_stub_header(table, column)
         )
     )
 

@@ -222,6 +222,37 @@ def test_a_phantom_column_fires_with_its_position() -> None:
     assert outcome.findings[0].block_id == "table-3"
 
 
+def test_row_labels_need_no_header() -> None:
+    booktabs = table("1", ("PPO", "0.91"), ("Ours", "0.97"), header=("", "Score"))
+
+    assert table_empty_header(document(booktabs)).findings == ()
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        pytest.param((("", "PPO"), ("", "Ours")), id="no text under it"),
+        pytest.param((("PPO", ""), ("", "Ours")), id="a first column cut in two"),
+    ],
+)
+def test_a_phantom_first_column_is_still_found(rows: tuple[tuple[str, ...], ...]) -> None:
+    outcome = table_empty_header(document(table("1", *rows, header=("", "Method"))))
+
+    assert [found.check for found in outcome.findings] == ["table.empty_header"]
+
+
+def test_a_header_with_no_names_at_all_has_no_stub() -> None:
+    blank = table("1", ("PPO", "0.91"), header=("", ""))
+
+    assert len(table_empty_header(document(blank)).findings) == 2
+
+
+def test_an_empty_header_further_right_is_no_stub() -> None:
+    cut = table("1", ("PPO", "0.91", "3"), header=("Method", "", "Score"))
+
+    assert len(table_empty_header(document(cut)).findings) == 1
+
+
 # table.ref_rows
 
 
