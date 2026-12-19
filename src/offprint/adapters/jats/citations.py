@@ -1,7 +1,8 @@
 """`<ref>` to the runs of a `Reference`. Pure, apart from the list of problems."""
 
-from offprint.adapters.jats.inline import child_runs, content_runs, inline_runs, tidy_runs
+from offprint.adapters.jats.inline import child_runs, content_runs, inline_runs
 from offprint.adapters.jats.xml import Element, children, local, text_of
+from offprint.cleanup import tidy_runs
 from offprint.ir import Italic, Problem, Run, Runs, Text
 
 _CITATIONS = ("mixed-citation", "element-citation", "citation", "nlm-citation")

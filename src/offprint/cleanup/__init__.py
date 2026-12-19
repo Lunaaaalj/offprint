@@ -6,7 +6,7 @@ Importing this package fills the registry, so `registered()` lists every step.
 from offprint.cleanup.captions import CaptionOptions, merge_touching_blocks, regroup_lines
 from offprint.cleanup.paragraphs import ParagraphOptions, join_paragraphs
 from offprint.cleanup.registry import CleanupStep, registered, step
-from offprint.cleanup.runs import drop_prefix, join_runs, plain_text
+from offprint.cleanup.runs import drop_prefix, join_runs, plain_text, tidy_runs
 from offprint.cleanup.table_rows import (
     fit_to_lines,
     header_from_bands,
@@ -78,6 +78,7 @@ __all__ = [
     "square_rows",
     "step",
     "strip_control_characters",
+    "tidy_runs",
     "trim_swallowed_column",
     "vocabulary",
 ]

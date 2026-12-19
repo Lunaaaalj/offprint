@@ -2,7 +2,8 @@
 
 from lxml import etree
 
-from offprint.adapters.jats.tables import RawCell, expand_spans, merge_header, read_table
+from offprint.adapters.jats.tables import read_table
+from offprint.adapters.table_grid import RawCell, expand_spans, merge_header
 from offprint.ir import Bold, Text
 
 

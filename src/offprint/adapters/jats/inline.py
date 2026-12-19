@@ -1,7 +1,7 @@
 """Inline content to IR runs, and formulas to LaTeX. Pure, apart from the list of problems."""
 
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from urllib.parse import quote
 
 from offprint.adapters.jats.mathml import (
@@ -18,6 +18,7 @@ from offprint.adapters.jats.xml import (
     local,
     text_of,
 )
+from offprint.cleanup import tidy_runs
 from offprint.ir import (
     Bold,
     Cite,
@@ -52,7 +53,6 @@ _DROPPED = frozenset({"alt-text", "long-desc", "object-id", "target", "permissio
 _DOCUMENT = re.compile(r"\\begin\{document\}(.*?)\\end\{document\}", re.DOTALL)
 _DELIMITERS = (("$$", "$$"), ("\\[", "\\]"), ("\\(", "\\)"), ("$", "$"))
 _URL_SCHEME = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*:")
-_SPACES = re.compile(r"[ \t\r\n]+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,60 +182,6 @@ def tex_source(tex: str) -> str:
         if body.startswith(opening) and body.endswith(closing) and len(body) > 2 * len(closing) - 1:
             return body[len(opening) : -len(closing)].strip()
     return body
-
-
-def tidy_runs(runs: Runs) -> Runs:
-    """Collapse whitespace across runs, trim the ends, join neighbours and drop what's empty."""
-    tidy, _ = _collapse(runs, after_space=True)
-    return _merge(_trim_end(tidy))
-
-
-def _collapse(runs: Runs, after_space: bool) -> tuple[Runs, bool]:
-    """Collapse whitespace, carrying over whether the text so far ended in a space."""
-    result: list[Run] = []
-    for run in runs:
-        if isinstance(run, Text):
-            text = _SPACES.sub(" ", run.text)
-            if after_space:
-                text = text.removeprefix(" ")
-            if text:
-                result.append(Text(text))
-                after_space = text.endswith(" ")
-        elif isinstance(run, MathInline):
-            result.append(run)
-            after_space = False
-        else:
-            inner, after_space = _collapse(run.runs, after_space)
-            if inner:
-                result.append(replace(run, runs=inner))
-    return tuple(result), after_space
-
-
-def _trim_end(runs: Runs) -> Runs:
-    if not runs:
-        return runs
-    last = runs[-1]
-    if isinstance(last, Text):
-        text = last.text.rstrip(" ")
-        return runs[:-1] + ((Text(text),) if text else ())
-    if isinstance(last, MathInline):
-        return runs
-    inner = _trim_end(last.runs)
-    if not inner:
-        return _trim_end(runs[:-1])
-    return runs[:-1] + (replace(last, runs=inner),)
-
-
-def _merge(runs: Runs) -> Runs:
-    merged: list[Run] = []
-    for run in runs:
-        if isinstance(run, Text) and merged and isinstance(merged[-1], Text):
-            merged[-1] = Text(merged[-1].text + run.text)
-        elif isinstance(run, Text | MathInline):
-            merged.append(run)
-        else:
-            merged.append(replace(run, runs=_merge(run.runs)))
-    return tuple(merged)
 
 
 def collapse_label(element: Element | None) -> str:
