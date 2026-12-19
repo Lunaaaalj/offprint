@@ -6,7 +6,7 @@ Turn research papers into clean, reflowable Kindle books, with figures, tables, 
 
 A two-column journal PDF is unreadable on a 6-inch e-ink screen. offprint rebuilds the paper's *structure* (sections, paragraphs, figures, tables, equations, references) and writes it as an EPUB that the Kindle can reflow, restyle and navigate.
 
-> **Status: early development.** `offprint convert` turns JATS XML, or a PDF from a supported publisher template, into an EPUB with a cover, and checks the result. The LaTeX adapter is still to come. `--send` emails a book that passed QA to your Kindle.
+> **Status: early development.** `offprint convert` turns an arXiv paper's LaTeX, JATS XML, or a PDF from a supported publisher template into an EPUB with a cover, and checks the result. `--send` emails a book that passed QA to your Kindle.
 > The roadmap is in [GitHub issues](../../issues), and implementation happens with Claude Code, issue by issue.
 
 ![Prototype output on a Kindle-sized screen](docs/kindle-preview.png)
@@ -101,6 +101,7 @@ Each item is a [GitHub issue](../../issues).
 ```sh
 offprint convert paper.pdf -o build/       # → build/paper.epub
 offprint convert paper.xml -o build/       # JATS, with its images in graphics/ or beside it
+offprint convert paper.tar.gz -o build/    # LaTeX, as arXiv serves it
 offprint resolve 10.3389/frai.2026.1748985 # find the best source and cache it
 offprint convert 10.3389/frai.2026.1748985 # → 10.3389_frai.2026.1748985.epub, from the cache
 offprint preview build/paper.epub          # → Kindle-sized PNGs in build/paper.preview/
@@ -108,7 +109,9 @@ offprint convert paper.pdf --send          # convert, and email it to your Kindl
 offprint send build/paper.epub --dry-run   # write the .eml instead of sending
 ```
 
-`convert` uses the network only for `--send`, after the book is made. INPUT is a local PDF or JATS file, or a DOI or arXiv id that `resolve` has already cached; an uncached identifier fails and tells you to run `resolve`. If the best cached source is LaTeX, `convert` fails and names the missing adapter (#11) rather than quietly using a worse source.
+`convert` uses the network only for `--send`, after the book is made. INPUT is a local PDF, JATS file or LaTeX archive, or a DOI or arXiv id that `resolve` has already cached; an uncached identifier fails and tells you to run `resolve`.
+
+A paper in LaTeX goes through pandoc, which comes with the package. TeX itself is optional: if `pdflatex` is installed, it draws what has no other form, such as TikZ pictures and algorithms. Without it, a paper that has some goes to review. [`docs/latex.md`](docs/latex.md) says what is supported.
 
 | `convert` option | Effect |
 |---|---|
@@ -130,7 +133,7 @@ For a template that is not detected automatically, start from a packaged profile
 matching. Missing or malformed files stop conversion with a diagnostic; there is no automatic
 fallback to another profile. This does not add support for new layout types or an ML fallback.
 
-`convert` prints the EPUB's path on stdout and a QA summary on stderr, and writes `<stem>.qa.json` and `<stem>.qa.md` next to the book. If the verdict is `review`, it exits 3 and the book is still there to look at. See [`docs/qa.md`](docs/qa.md). Anything the adapter couldn't map (`jats.*` codes), or the equation stage or the renderer had to change (`math.*` and `epub.*` codes), is on stderr and in the report.
+`convert` prints the EPUB's path on stdout and a QA summary on stderr, and writes `<stem>.qa.json` and `<stem>.qa.md` next to the book. If the verdict is `review`, it exits 3 and the book is still there to look at. See [`docs/qa.md`](docs/qa.md). Anything the adapter couldn't map (`jats.*` and `latex.*` codes), or the equation stage or the renderer had to change (`math.*` and `epub.*` codes), is on stderr and in the report.
 
 `resolve` also downloads a JATS article's figures, from NCBI's [PMC Open Access dataset](https://pmc.ncbi.nlm.nih.gov/tools/pmcaws/), into the cache. Its report says how many arrived. A figure that's missing stops `convert` with `jats.graphic_missing`, because a book must not lose a figure quietly. A publisher's own XML has no such dataset behind it, so its figures can't be fetched yet.
 
@@ -152,7 +155,7 @@ When the resolver has metadata for the paper, it's combined with what the adapte
 | Wins | Fields | Why |
 |---|---|---|
 | Resolver | title, journal, year, volume, article id, DOI, arXiv id | A registry curates these. |
-| Adapter | authors, abstract, license, keywords, source tier | The paper has more: affiliations, inline markup, the license holder. |
+| Adapter | authors, abstract, license, keywords, source tier | The paper has more: affiliations, inline markup, the license holder. From LaTeX, the authors only win if their names match the registry's. |
 
 `offprint resolve ID` accepts a DOI, an arXiv id or URL, or a local file, and explains which source it chose in each tier. `--refresh` ignores the cache. It reads these settings:
 
@@ -190,9 +193,9 @@ offprint/
 ## Development
 
 - Python ≥ 3.12, managed with `uv`. Tests with `pytest`, lint and format with `ruff`.
-- Main dependencies: PyMuPDF (PDF), lxml (JATS/XHTML), Playwright + Chromium (previews and cover), Pillow.
+- Main dependencies: PyMuPDF (PDF), lxml (JATS/XHTML), pandoc through `pypandoc-binary` (LaTeX), Playwright + Chromium (previews and cover), Pillow.
 - Vendored: MathJax 3.2.2 (Apache-2.0), for equations.
-- External tools: `epubcheck` (QA, skipped with a warning when it isn't installed). pandoc only if an adapter needs it; the EPUB writer itself shouldn't depend on it (see #5).
+- External tools: `epubcheck` (QA, skipped with a warning when it isn't installed), `pdflatex` (fragments of a LaTeX paper that need drawing) and `gs` (its EPS figures). The EPUB writer doesn't depend on pandoc (see #5).
 - Workflow: issue-driven, one branch and one PR per issue, [Conventional Commits](https://www.conventionalcommits.org/), protected `main`.
 
 ### Commands
@@ -209,4 +212,5 @@ uv run offprint --version
 Fixtures must be openly licensed papers (CC BY or similar), stored unmodified with a `SOURCE.md` giving the citation and license.
 The first fixture is Nibila & Sivagami (2026), *Front. Artif. Intell.* 9:1748985, CC BY 4.0.
 The second, single-column NeurIPS template, is Ascari et al. (2026), arXiv:2611.09197, CC BY 4.0.
+The LaTeX ones are Awan et al. (2026), arXiv:2611.07303, and Patricio (2026), arXiv:2611.06376, both CC BY 4.0.
 Generated EPUBs are for personal reading. Covers deliberately leave out publisher logos and branding.

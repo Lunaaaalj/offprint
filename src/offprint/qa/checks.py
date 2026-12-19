@@ -31,8 +31,14 @@ def _numbered(doc: Document, kind: type[Figure | Table | Equation]) -> list[tupl
     ]
 
 
-def _sequence_findings(check: str, label: str, numbers: Sequence[tuple[str, str]]) -> list[Finding]:
-    """Find numbers that aren't 1..n once each. "S1" and "A.2" aren't part of that series."""
+def _sequence_findings(
+    check: str, label: str, numbers: Sequence[tuple[str, str]], elsewhere: Sequence[str] = ()
+) -> list[Finding]:
+    """Find numbers that aren't 1..n once each. "S1" and "A.2" aren't part of that series.
+
+    A number is there if its parts are, as in "2a" and "2b", or if it's in `elsewhere`.
+    """
+    in_parts = {re.sub(r"[a-z]+$", "", number) for number, _ in numbers} | set(elsewhere)
     found = []
     counts = Counter(number for number, _ in numbers)
     for number, block_id in numbers:
@@ -47,7 +53,7 @@ def _sequence_findings(check: str, label: str, numbers: Sequence[tuple[str, str]
     if plain:
         by_number = dict(plain)
         for expected in range(1, plain[-1][0]):
-            if expected not in by_number:
+            if expected not in by_number and str(expected) not in in_parts:
                 before = max((n for n in by_number if n < expected), default=plain[0][0])
                 message = f"{label} {expected} is missing from the numbering"
                 found.append(finding(check, message, block_id=by_number[before]))
@@ -59,9 +65,10 @@ def _count_outcome(
     label: str,
     numbers: Sequence[tuple[str, str]],
     source: Sequence[tuple[str, int | None, BBox | None]] | None,
+    elsewhere: Sequence[str] = (),
 ) -> Outcome:
     """Compare a kind's blocks with what the source shows, and check their numbering."""
-    found = _sequence_findings(check, label, numbers)
+    found = _sequence_findings(check, label, numbers, elsewhere)
     if source is not None:
         extracted = {number for number, _ in numbers}
         places = {number: (page, bbox) for number, page, bbox in reversed(source)}
@@ -95,7 +102,13 @@ def counts_figures(doc: Document, evidence: SourceEvidence | None) -> Outcome:
 
 def counts_tables(doc: Document, evidence: SourceEvidence | None) -> Outcome:
     places = _caption_places(evidence, "table")
-    return _count_outcome("counts.tables", "table", _numbered(doc, Table), places)
+    # A table that is only an image is the figure "Table 3". The others still count past it.
+    as_images = [
+        number.removeprefix("Table ")
+        for number, _ in _numbered(doc, Figure)
+        if number.startswith("Table ")
+    ]
+    return _count_outcome("counts.tables", "table", _numbered(doc, Table), places, as_images)
 
 
 def counts_equations(doc: Document, evidence: SourceEvidence | None) -> Outcome:

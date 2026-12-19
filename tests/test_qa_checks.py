@@ -208,6 +208,22 @@ def test_unnumbered_equations_are_not_counted() -> None:
     assert not counts_equations(doc, evidence()).findings
 
 
+# Numbers that only look missing
+
+
+def test_lettered_equations_are_there() -> None:
+    doc = document(equation("1"), equation("2a"), equation("2b"), equation("3"))
+
+    assert counts_equations(doc, None).findings == ()
+
+
+def test_a_table_shown_as_an_image_isnt_missing() -> None:
+    image = Figure(id="f", number="Table 1", asset="a", caption=())
+
+    assert counts_tables(document(image, table("2")), None).findings == ()
+    assert len(counts_tables(document(table("2")), None).findings) == 1
+
+
 # table.empty_header
 
 

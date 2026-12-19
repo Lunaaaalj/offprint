@@ -14,6 +14,8 @@ from pathlib import Path
 
 from offprint.adapters.jats import JatsError, convert_jats
 from offprint.adapters.jats import read_evidence as read_jats_evidence
+from offprint.adapters.latex import LatexError, convert_latex
+from offprint.adapters.latex.evidence import read_evidence as read_latex_evidence
 from offprint.adapters.pdf import (
     LayoutError,
     NoProfileMatch,
@@ -26,7 +28,7 @@ from offprint.cover import CoverLayoutError, generate_cover
 from offprint.delivery import Delivery, deliver, load_delivery_config
 from offprint.equations import typeset_math
 from offprint.extraction import SourceEvidence
-from offprint.ir import Document, Meta, Problem, SourceTier, validate
+from offprint.ir import Author, Document, Meta, Problem, SourceTier, validate
 from offprint.profiles import Profile, ProfileError, load_profile_file
 from offprint.qa import QaReport, run_gate, write_report
 from offprint.render.epub import EpubRenderError, render_epub
@@ -45,7 +47,6 @@ from offprint.sources import cache as source_cache
 from offprint.sources.config import cache_dir_from_env
 
 _MISSING_ADAPTERS: dict[SourceTier, str] = {
-    "latex": "the best source for {input} is LaTeX, but that adapter doesn't exist yet (#11)",
     "ml": "the best source for {input} needs the ML adapter, which doesn't exist yet (#16)",
 }
 
@@ -143,6 +144,9 @@ def combine_meta(extracted: Meta, resolved: Meta | None) -> Meta:
     DOI and arXiv id. The adapter wins on what it reads from the paper itself, which is richer:
     authors (affiliations, corresponding author), abstract (inline markup), license (the holder),
     keywords and source tier. On every field, the other side fills a gap.
+
+    LaTeX is the exception for authors. Every class marks them up in its own way, so if the names
+    differ from the registry's, the registry is right.
     """
     if resolved is None:
         return extracted
@@ -158,11 +162,21 @@ def combine_meta(extracted: Meta, resolved: Meta | None) -> Meta:
         article_id=resolved.article_id or extracted.article_id,
         doi=resolved.doi or extracted.doi,
         arxiv_id=resolved.arxiv_id or extracted.arxiv_id,
-        authors=extracted.authors or resolved.authors,
+        authors=_authors(extracted, resolved),
         abstract=extracted.abstract or resolved.abstract,
         license=extracted.license or resolved.license,
         keywords=extracted.keywords or resolved.keywords,
     )
+
+
+def _authors(extracted: Meta, resolved: Meta) -> tuple[Author, ...]:
+    if extracted.source_tier == "latex" and resolved.authors:
+        names = [
+            [author.name.casefold() for author in meta.authors] for meta in (extracted, resolved)
+        ]
+        if names[0] != names[1]:
+            return resolved.authors
+    return extracted.authors or resolved.authors
 
 
 def cached_arxiv_meta(arxiv_id: str | None, cache_dir: Path) -> Meta | None:
@@ -198,16 +212,19 @@ def _read_document(
     resolution: Resolution, profile: Profile | None = None
 ) -> tuple[Document, tuple[Problem, ...]]:
     """Run the source's adapter. Returns the document and what the adapter couldn't map."""
-    if resolution.tier not in ("pdf", "jats") or resolution.path is None:
+    if resolution.tier not in ("latex", "jats", "pdf") or resolution.path is None:
         template = _MISSING_ADAPTERS.get(resolution.tier or "ml", "no source for {input}")
         raise ConvertError(template.format(input=resolution.input))
     try:
+        if resolution.tier == "latex":
+            result = convert_latex(resolution.path)
+            return result.document, result.problems
         if resolution.tier == "jats":
             result = convert_jats(resolution.path)
             return result.document, result.problems
         result = read_pdf(resolution.path, profile=profile)
         return result.document, result.problems
-    except (JatsError, LayoutError, NoProfileMatch, UnreadablePdfError) as error:
+    except (LatexError, JatsError, LayoutError, NoProfileMatch, UnreadablePdfError) as error:
         raise ConvertError(str(error)) from error
 
 
@@ -216,10 +233,12 @@ def _read_evidence(resolution: Resolution, profile: Profile | None = None) -> So
     if resolution.path is None:
         return None
     try:
+        if resolution.tier == "latex":
+            return read_latex_evidence(resolution.path)
         if resolution.tier == "jats":
             return read_jats_evidence(resolution.path)
         return read_evidence(resolution.path, profile=profile) if resolution.tier == "pdf" else None
-    except (JatsError, NoProfileMatch, UnreadablePdfError):
+    except (LatexError, JatsError, NoProfileMatch, UnreadablePdfError):
         return None
 
 

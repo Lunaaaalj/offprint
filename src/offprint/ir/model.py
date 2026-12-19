@@ -12,7 +12,7 @@ type Run = Text | Italic | Bold | Sup | Sub | Link | Cite | MathInline
 type Runs = tuple[Run, ...]
 type Cell = Runs
 type Block = Heading | Paragraph | ListItem | Equation | Figure | Table | Reference
-type ParagraphRole = Literal["body", "abstract", "small", "meta"]
+type ParagraphRole = Literal["body", "abstract", "small", "meta", "statement"]
 type SourceTier = Literal["latex", "jats", "pdf", "ml"]
 type BBox = tuple[float, float, float, float]
 

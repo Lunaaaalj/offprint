@@ -120,7 +120,8 @@ def convert(
         str,
         typer.Argument(
             metavar="INPUT",
-            help="A local PDF, or a DOI or arXiv id that `offprint resolve` has cached.",
+            help="A local PDF, JATS or LaTeX source, or a DOI or arXiv id that "
+            "`offprint resolve` has cached.",
         ),
     ],
     outdir: Annotated[

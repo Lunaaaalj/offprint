@@ -93,7 +93,7 @@ None of this has run on a Kindle. Whether Kindle honours `vertical-align` and em
 
 ## The preamble
 
-`typeset_math(doc, preamble=...)` takes the paper's `\newcommand`s, for the LaTeX adapter (#11) to pass. The preamble is part of the cache key. Every formula sees those definitions and no others.
+`typeset_math(doc, preamble=...)` takes the paper's `\newcommand`s, for an adapter that leaves them in its formulas. The LaTeX adapter doesn't: pandoc has expanded them by then. The preamble is part of the cache key. Every formula sees those definitions and no others.
 
 That isolation needs work. MathJax keeps a formula's `\newcommand` for the rest of the session, so a formula could depend on an earlier one, and on whether the earlier one came from the cache. `render.js` restores the definitions after every formula, and a test covers each way of defining something.
 

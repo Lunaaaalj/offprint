@@ -1,0 +1,141 @@
+# What a document class changes about numbering, by the name in \documentclass. Publisher rules
+# stay here, out of the code. `counters` says how a number is printed, in LaTeX's own terms, and
+# `within` which counter restarts it. `theorems` lists the environments the class declares itself,
+# as \newtheorem would. A class that isn't here numbers like `article`.
+
+default:
+  counters:
+    chapter: \arabic{chapter}
+    section: \arabic{section}
+    subsection: \thesection.\arabic{subsection}
+    subsubsection: \thesubsection.\arabic{subsubsection}
+    equation: \arabic{equation}
+    figure: \arabic{figure}
+    table: \arabic{table}
+    algorithm: \arabic{algorithm}
+  within:
+    section: chapter
+    subsection: section
+    subsubsection: subsection
+  appendix: section
+  theorems: []
+
+classes:
+  - names: [report, book, scrreprt, scrbook, memoir]
+    counters:
+      section: \thechapter.\arabic{section}
+      equation: \thechapter.\arabic{equation}
+      figure: \thechapter.\arabic{figure}
+      table: \thechapter.\arabic{table}
+    within:
+      equation: chapter
+      figure: chapter
+      table: chapter
+    appendix: chapter
+
+  - names: [IEEEtran, ieeeconf, IEEEconf]
+    counters:
+      section: \Roman{section}
+      subsection: \thesection-\Alph{subsection}
+      subsubsection: \thesubsection\arabic{subsubsection}
+      table: \Roman{table}
+
+  - names: [revtex4, revtex4-1, revtex4-2]
+    counters:
+      section: \Roman{section}
+      subsection: \thesection.\Alph{subsection}
+      subsubsection: \thesubsection.\arabic{subsubsection}
+      table: \Roman{table}
+
+  - names: [llncs]
+    theorems:
+      - \newtheorem{theorem}{Theorem}
+      - \newtheorem{lemma}{Lemma}
+      - \newtheorem{proposition}{Proposition}
+      - \newtheorem{corollary}{Corollary}
+      - \newtheorem{definition}{Definition}
+      - \newtheorem{example}{Example}
+      - \newtheorem{remark}{Remark}
+
+  - names: [acmart]
+    theorems:
+      - \newtheorem{theorem}{Theorem}[section]
+      - \newtheorem{conjecture}[theorem]{Conjecture}
+      - \newtheorem{proposition}[theorem]{Proposition}
+      - \newtheorem{lemma}[theorem]{Lemma}
+      - \newtheorem{corollary}[theorem]{Corollary}
+      - \newtheorem{example}[theorem]{Example}
+      - \newtheorem{definition}[theorem]{Definition}
+
+  - names: [siamart171218, siamart190516, siamart220329, siamart250106]
+    counters:
+      equation: \thesection.\arabic{equation}
+      figure: \thesection.\arabic{figure}
+      table: \thesection.\arabic{table}
+    within:
+      equation: section
+      figure: section
+      table: section
+    theorems:
+      - \newtheorem{theorem}{Theorem}[section]
+      - \newtheorem{lemma}[theorem]{Lemma}
+      - \newtheorem{corollary}[theorem]{Corollary}
+      - \newtheorem{proposition}[theorem]{Proposition}
+      - \newtheorem{definition}[theorem]{Definition}
+
+# Commands of a class that do what a standard one does.
+renamed_commands:
+  bmhead: paragraph
+
+# Theorems that some classes declare themselves. If a paper uses one that nothing declares, it
+# still reads as a theorem, and the report says that its number may differ.
+usual_theorems: >-
+  theorem lemma proposition corollary definition remark example assumption claim conjecture fact
+  observation question problem notation
+
+# Commands whose argument is ordinary text, shown as it is. Pandoc doesn't know them.
+text_commands:
+  - text textnormal mbox hbox vbox fbox framebox shortstack path textls uline hl
+
+# Commands that only lay out the page or fill in front matter the registry already has. They are
+# dropped without a word. Anything else pandoc doesn't know is reported.
+layout_commands:
+  # Sizes, spacing and placement
+  - maketitle noindent indent centering raggedright raggedleft justifying hfill hfil vfill vfil
+  - smallskip medskip bigskip newpage clearpage cleardoublepage pagebreak nopagebreak linebreak
+  - nolinebreak newline break allowbreak par goodbreak filbreak null strut relax protect leavevmode
+  - hskip vskip hspace vspace kern hrule vrule hrulefill dotfill addvspace enlargethispage
+  - tiny scriptsize footnotesize small normalsize large Large LARGE huge Huge selectfont
+  - normalfont rmfamily sffamily ttfamily bfseries mdseries itshape upshape slshape scshape
+  - setlength addtolength setstretch linespread baselineskip parskip parindent fontsize
+  - singlespacing onehalfspacing doublespacing balance flushbottom raggedbottom sloppy fussy
+  - FloatBarrier suppressfloats afterpage captionsetup arraybackslash arraystretch
+  - looseness interlinepenalty widowpenalty clubpenalty displaybreak allowdisplaybreaks
+  - samepage hyphenpenalty tolerance emergencystretch phantom hphantom vphantom
+  # Page style, colours and links
+  - thispagestyle pagestyle pagenumbering markboth markright color columncolor rowcolor cellcolor
+  - rowcolors definecolor colorlet hypersetup phantomsection pdfbookmark addcontentsline
+  - addtocontents tableofcontents listoffigures listoftables bookmarksetup hypertarget
+  - IEEEoverridecommandlockouts IEEEpubid IEEEpeerreviewmaketitle IEEEaftertitletext
+  - IEEEpubidadjcol overrideIEEEmargins
+  # Table rules
+  - toprule midrule bottomrule cmidrule addlinespace hline cline noalign tabularnewline endhead
+  - endfirsthead endfoot endlastfoot morecmidrules specialrule rule tabcolsep extrarowheight
+  # Definitions and switches
+  - renewcommand newcommand providecommand def let newif makeatletter makeatother
+  - theoremstyle newtheorem swapnumbers crefname Crefname graphicspath allowdisplaybreaks
+  - DeclareMathOperator newenvironment renewenvironment ensuremath xspace ignorespaces unskip
+  - AtBeginDocument bibliographystyle bibliography biboptions setcitestyle citestyle nocite
+  - printbibliography doclicenseThis frontmatter mainmatter backmatter frontmatter numberwithin
+  - pdfoutput XeTeXversion titleformat titlespacing ead credit cormark cortext printcredits
+  - DOIprefix tnotemark tnotetext fnmark fntext
+  - setcounter addtocounter
+  - PassOptionsToPackage penalty unpenalty ifhmode ifmmode ifvmode space begingroup endgroup
+  - counterwithin qedhere qed qedsymbol pushQED popQED crefalias
+  - AddToShipoutPicture ifdefined fi else if
+  # Front matter
+  - title author date address email curraddr urladdr dedicatory subjclass thanks affil affiliation
+  - institute institution orcid orcidID authornote corresp authorrunning titlerunning
+  - shorttitle shortauthors icmltitlerunning icmlauthor icmlaffiliation icmlcorrespondingauthor
+  - printAffiliationsAndNotice ccsdesc received acmDOI acmYear copyrightyear setcopyright
+  - acmConference acmISBN acmJournal acmVolume acmNumber acmArticle acmMonth acmPrice
