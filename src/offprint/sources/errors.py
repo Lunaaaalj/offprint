@@ -24,6 +24,10 @@ class NotResolvedError(SourceError):
 class FetchError(SourceError):
     """One request failed."""
 
-    def __init__(self, message: str, status: int | None = None) -> None:
+    def __init__(
+        self, message: str, status: int | None = None, *, unreachable: bool = False
+    ) -> None:
         super().__init__(message)
         self.status = status
+        self.temporary = unreachable or (status is not None and (status == 429 or status >= 500))
+        """Whether asking again later may get an answer."""

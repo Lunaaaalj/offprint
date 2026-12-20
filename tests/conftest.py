@@ -29,6 +29,8 @@ def _isolate(monkeypatch: pytest.MonkeyPatch, root: Path) -> None:
     monkeypatch.setenv("OFFPRINT_CACHE_DIR", str(root / "cache"))
     monkeypatch.setenv("OFFPRINT_CONFIG_FILE", str(root / "no-such-config.toml"))
     monkeypatch.setenv("OFFPRINT_REVIEW_DIR", str(root / "review"))
+    monkeypatch.setenv("OFFPRINT_WATCH_DIR", str(root / "watch"))
+    monkeypatch.delenv("OFFPRINT_ZOTERO_KEY", raising=False)
     monkeypatch.delenv("OFFPRINT_CONTACT_EMAIL", raising=False)
 
 

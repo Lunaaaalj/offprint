@@ -104,11 +104,11 @@ class Http:
                     )
                 return _read_capped(response.iter_bytes(), limit, host)
         except httpx.TimeoutException:
-            raise FetchError(f"{host} timed out") from None
+            raise FetchError(f"{host} timed out", unreachable=True) from None
         except httpx.TooManyRedirects:
             raise FetchError(f"{host} redirected too many times") from None
         except httpx.HTTPError as error:
-            raise FetchError(f"couldn't reach {host}: {error}") from None
+            raise FetchError(f"couldn't reach {host}: {error}", unreachable=True) from None
         except httpx.InvalidURL as error:
             raise FetchError(f"invalid URL {url!r}: {error}") from None
 

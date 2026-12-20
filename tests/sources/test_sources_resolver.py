@@ -425,6 +425,92 @@ def test_synthetic_arxiv_without_tex_falls_back_to_its_pdf(config: Config) -> No
     assert "a better tier failed" in format_report(result)
 
 
+@pytest.mark.parametrize(
+    ("answer", "temporary"),
+    [(httpx.Response(200, content=SYNTHETIC_PDF), False), (httpx.Response(503), True)],
+    ids=["only a PDF", "down"],
+)
+def test_a_source_that_may_come_back_is_told_from_one_that_wont(
+    config: Config, answer: httpx.Response, temporary: bool
+) -> None:
+    # `offprint watch` waits for the first and not for the second.
+    target = ArxivId("2401.01234")
+    feed = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+      <id>http://arxiv.org/abs/2401.01234v1</id><title>Synthetic</title></entry></feed>"""
+    transport = _synthetic_routes(
+        {
+            arxiv_api.query_url(target): httpx.Response(200, content=feed),
+            arxiv_api.eprint_url(target): answer,
+            arxiv_api.pdf_url(target): httpx.Response(200, content=SYNTHETIC_PDF),
+        }
+    )
+    with client(transport) as http:
+        result = resolve("2401.01234", config=config, http=http)
+        cached = resolve("2401.01234", config=config, http=http)
+
+    assert result.tier == "pdf"
+    for found in (result, cached):
+        assert _attempt(found, "arXiv e-print").temporary == temporary
+        assert any(tried.temporary for tried in found.attempts) == temporary
+
+
+OAI_LICENSE = b"""<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><GetRecord><record>
+  <metadata><arXiv xmlns="http://arxiv.org/OAI/arXiv/">
+  <license>http://creativecommons.org/licenses/by/4.0/</license></arXiv></metadata>
+</record></GetRecord></OAI-PMH>"""
+
+
+def _arxiv_paper(
+    *, tex: bool = True, pdf: bool = True, license_: bool = True
+) -> httpx.MockTransport:
+    """A preprint with everything, of which some parts may answer 503."""
+    target = ArxivId("2401.01234")
+    feed = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+      <id>http://arxiv.org/abs/2401.01234v1</id><title>Synthetic</title></entry></feed>"""
+    down = httpx.Response(503)
+    source = gzip.compress(b"\\documentclass{article}\\begin{document}x\\end{document}", mtime=0)
+    return _synthetic_routes(
+        {
+            arxiv_api.query_url(target): httpx.Response(200, content=feed),
+            arxiv_api.oai_url(ArxivId("2401.01234", 1)): (
+                httpx.Response(200, content=OAI_LICENSE) if license_ else down
+            ),
+            arxiv_api.eprint_url(target): httpx.Response(200, content=source) if tex else down,
+            arxiv_api.pdf_url(target): (
+                httpx.Response(200, content=SYNTHETIC_PDF) if pdf else down
+            ),
+        }
+    )
+
+
+def _refresh(config: Config, transport: httpx.MockTransport) -> Resolution:
+    with client(transport) as http:
+        return resolve("2401.01234", config=config, http=http, refresh=True)
+
+
+@pytest.mark.parametrize(
+    "down", [{"license_": False}, {"tex": False}, {"tex": False, "pdf": False}], ids=str
+)
+def test_a_refresh_during_an_outage_keeps_the_better_result(
+    config: Config, down: dict[str, bool]
+) -> None:
+    first = _refresh(config, _arxiv_paper())
+    assert first.tier == "latex" and first.meta is not None and first.meta.license is not None
+
+    result = _refresh(config, _arxiv_paper(**down))
+
+    assert (result.tier, result.meta, result.path) == (first.tier, first.meta, first.path)
+    assert "kept the earlier result" in format_report(result)
+    assert cached_source("2401.01234", cache_dir=config.cache_dir).meta == first.meta
+
+
+def test_a_refresh_that_finds_something_better_replaces_the_result(config: Config) -> None:
+    assert _refresh(config, _arxiv_paper(tex=False)).tier == "pdf"
+
+    assert _refresh(config, _arxiv_paper()).tier == "latex"
+    assert cached_source("2401.01234", cache_dir=config.cache_dir).tier == "latex"
+
+
 def test_synthetic_arxiv_id_with_a_doi_gets_published_metadata(config: Config) -> None:
     target = ArxivId("2401.01234")
     doi = Doi(SYNTHETIC_DOI)
