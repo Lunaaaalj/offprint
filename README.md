@@ -174,11 +174,7 @@ The cover, LaTeX equations and `preview` need Chromium: `uv run playwright insta
 
 `offprint send EPUB` mails a book you already have, and reads its verdict from the `.qa.json` next to it. Setup (the approved sender, your Kindle address, an app password) and the 50 MB limit are in [`docs/delivery.md`](docs/delivery.md).
 
-Planned:
-
-```sh
-offprint watch --zotero-collection "→ Kindle"
-```
+`offprint watch --zotero-collection "→ Kindle"` does all of it for the papers you drop into a Zotero collection: it finds a source, converts, and sends what passes. The rest goes to the review queue. With a Zotero key, it also tags each item and attaches its book. See [`docs/zotero.md`](docs/zotero.md).
 
 ## Repository layout
 

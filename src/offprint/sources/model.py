@@ -21,6 +21,8 @@ class Attempt:
     status: Status
     reason: str
     url: str | None = None
+    temporary: bool = False
+    """Whether it failed in a way that may be over later."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +32,8 @@ class Lookup:
     service: str
     status: LookupStatus
     reason: str
+    temporary: bool = False
+    """Whether it failed in a way that may be over later."""
 
 
 @dataclass(frozen=True, slots=True)

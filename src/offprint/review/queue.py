@@ -289,6 +289,12 @@ class ReviewQueue:
         pending = [entry for entry in entries if entry.status == "pending"]
         return tuple(self._update(entry, status="resolved") for entry in pending)
 
+    def outcome(self, given: str) -> tuple[str, Path | None]:
+        """An entry's status, and the book if a retry got it through."""
+        entry = self.show(given)
+        epub = entry.directory / _RESOLVED / f"{entry.metadata['book_stem']}.epub"
+        return entry.status, epub if entry.status == "resolved" and epub.is_file() else None
+
     def retry(self, given: str, *, converter: Converter | None = None) -> RetryResult:
         """Convert the entry's own copy of the source with the code and profile as they are now."""
         entry = self.show(given)

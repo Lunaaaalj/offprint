@@ -1,5 +1,6 @@
 """Command-line interface: parses arguments and hands off to the pipeline stages."""
 
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -9,7 +10,11 @@ import typer
 from offprint import __version__, sources
 
 if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+
+    from offprint.delivery import Delivery
     from offprint.pipeline import Conversion
+    from offprint.zotero import Stages, ZoteroApi
 
 app = typer.Typer(
     add_completion=False,
@@ -314,6 +319,98 @@ def resolve(
     typer.echo(sources.format_report(resolution))
     if resolution.path is None:
         raise typer.Exit(code=1)
+
+
+@app.command()
+def watch(
+    collection: Annotated[
+        str,
+        typer.Option(
+            "--zotero-collection",
+            metavar="NAME",
+            help="The collection's name, its path as in `Reading/Kindle`, or its key.",
+        ),
+    ],
+    interval: Annotated[
+        str | None,
+        typer.Option(
+            metavar="TIME", help="Keep watching, and look this often: 10m, 1h. [one pass]"
+        ),
+    ] = None,
+    no_send: Annotated[
+        bool, typer.Option("--no-send", help="Make the books. A later pass can send them.")
+    ] = False,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Only list the papers that are waiting.")
+    ] = False,
+) -> None:
+    """Send the new papers of a Zotero collection to your Kindle (see docs/zotero.md).
+
+    Each one is looked up, converted and checked. A book that passes QA is emailed, and the others
+    wait in the review queue. Uses the network.
+    """
+    from offprint import zotero
+    from offprint.delivery import DeliveryError
+
+    try:
+        every = zotero.parse_interval(interval) if interval is not None else None
+    except ValueError as error:
+        raise typer.BadParameter(str(error), param_hint="--interval") from error
+
+    def show(line: str) -> None:
+        typer.echo(line)
+
+    try:
+        config = zotero.load_zotero_config()
+        if dry_run:
+            # Changes nothing, so it can look while another one works.
+            stages = _watch_stages(None, send=False)
+            waiting = zotero.Watcher(collection, config, stages, show).waiting()
+            for item in waiting:
+                typer.echo(f"{item.key}  {item.title}")
+            typer.echo(f"{len(waiting)} papers are waiting.", err=True)
+            return
+        with zotero.only_one(config.work_dir), _zotero_api() as api:
+            if api is None:
+                typer.echo("No Zotero key, so nothing is written back to Zotero.", err=True)
+            stages = _watch_stages(api, send=not no_send)
+            zotero.watch(zotero.Watcher(collection, config, stages, show), every)
+    except (zotero.ZoteroError, DeliveryError) as error:
+        typer.echo(f"offprint watch: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    except KeyboardInterrupt:
+        typer.echo("Stopped.", err=True)
+
+
+def _zotero_api() -> "AbstractContextManager[ZoteroApi | None]":
+    from offprint.zotero import ZoteroApi, zotero_api_key
+
+    key = zotero_api_key()
+    return ZoteroApi(key) if key is not None else nullcontext()
+
+
+def _watch_stages(api: "ZoteroApi | None", *, send: bool) -> "Stages":
+    from offprint.delivery import load_delivery_config
+    from offprint.pipeline import convert_to_epub, send_book
+    from offprint.review import ReviewQueue
+    from offprint.zotero import Stages
+
+    if send:
+        load_delivery_config()  # Better now than after the first paper was converted.
+
+    def look_up(identifier: str, refresh: bool) -> sources.Resolution:
+        return sources.resolve(identifier, refresh=refresh)
+
+    def deliver(epub: Path) -> "Delivery":
+        return send_book(epub, verdict="pass")
+
+    return Stages(
+        resolve=look_up,
+        convert=convert_to_epub,
+        send=deliver if send else None,
+        queue=ReviewQueue(),
+        api=api,
+    )
 
 
 @review_app.command("list")

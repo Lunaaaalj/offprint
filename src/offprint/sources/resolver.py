@@ -4,6 +4,7 @@ This is the networked stage. `resolve` talks to the APIs, `cached_source` never 
 `convert` only ever needs the second one (CLAUDE.md, rule 4).
 """
 
+import contextlib
 import dataclasses
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -12,7 +13,7 @@ from pathlib import Path
 from offprint.ir import Meta, SourceTier
 from offprint.sources import arxiv, cache, crossref, graphics, pmc, sniff, unpaywall
 from offprint.sources.config import Config, load_config
-from offprint.sources.errors import FetchError, InputError, NotResolvedError
+from offprint.sources.errors import CacheError, FetchError, InputError, NotResolvedError
 from offprint.sources.http import Http
 from offprint.sources.identify import ArxivId, Doi, LocalFile, detect_input
 from offprint.sources.model import TIERS, Attempt, Lookup, Resolution
@@ -51,7 +52,10 @@ def resolve(
     http: Http | None = None,
     refresh: bool = False,
 ) -> Resolution:
-    """Find the best source for `text` and cache it. Reuses the cache unless `refresh`."""
+    """Find the best source for `text` and cache it. Reuses the cache unless `refresh`.
+
+    A refresh during an outage doesn't replace what's cached with something worse.
+    """
     target = detect_input(text)
     if isinstance(target, LocalFile):
         return _resolve_local(target)
@@ -60,10 +64,15 @@ def resolve(
     if not refresh and (cached := cache.load(config.cache_dir, target)):
         return cached
 
+    previous = None
+    if refresh:
+        # A damaged entry is what a refresh is for.
+        with contextlib.suppress(CacheError):
+            previous = cache.load(config.cache_dir, target)
     if http is not None:
-        return _resolve_remote(target, config, http)
+        return _resolve_remote(target, config, http, previous)
     with Http(config.contact) as client:
-        return _resolve_remote(target, config, client)
+        return _resolve_remote(target, config, client, previous)
 
 
 def cached_source(text: str, *, cache_dir: Path | None = None) -> Resolution:
@@ -113,7 +122,24 @@ def _resolve_local(target: LocalFile) -> Resolution:
     return Resolution(input=str(path), attempts=tuple(attempts), path=path, tier=target.tier)
 
 
-def _resolve_remote(target: Doi | ArxivId, config: Config, http: Http) -> Resolution:
+def _kept(previous: Resolution, found: Resolution) -> Resolution | None:
+    """The cached result, if `found` is only worse because something can't be reached now. Pure."""
+    outage = next((t.reason for t in (*found.lookups, *found.attempts) if t.temporary), None)
+    if outage is None or previous.tier is None:
+        return None
+    lost_license = bool(previous.meta and previous.meta.license) and not (
+        found.meta and found.meta.license
+    )
+    worse = found.tier is None or TIERS.index(found.tier) > TIERS.index(previous.tier)
+    if not worse and not (found.tier == previous.tier and lost_license):
+        return None
+    note = Lookup("cache", "ok", f"kept the earlier result, which is better: {outage}", True)
+    return dataclasses.replace(previous, lookups=(*found.lookups, note), from_cache=False)
+
+
+def _resolve_remote(
+    target: Doi | ArxivId, config: Config, http: Http, previous: Resolution | None = None
+) -> Resolution:
     lookups: list[Lookup] = []
 
     def ask[T](service: str, call: Callable[[], T]) -> T | None:
@@ -121,7 +147,7 @@ def _resolve_remote(target: Doi | ArxivId, config: Config, http: Http) -> Resolu
             result = call()
         except FetchError as error:
             status = "missing" if error.status == 404 else "failed"
-            lookups.append(Lookup(service, status, str(error)))
+            lookups.append(Lookup(service, status, str(error), error.temporary))
             return None
         lookups.append(Lookup(service, "ok", "answered"))
         return result
@@ -153,8 +179,8 @@ def _resolve_remote(target: Doi | ArxivId, config: Config, http: Http) -> Resolu
     if _outcome(lookups, "arXiv") == "missing":
         arxiv_id = None
     if record is not None:
-        found = record
-        license_ = ask("arXiv OAI-PMH", lambda: arxiv.lookup_license(found.arxiv_id, http))
+        preprint = record
+        license_ = ask("arXiv OAI-PMH", lambda: arxiv.lookup_license(preprint.arxiv_id, http))
         if license_ is not None:
             record = dataclasses.replace(
                 record, meta=dataclasses.replace(record.meta, license=license_)
@@ -169,8 +195,12 @@ def _resolve_remote(target: Doi | ArxivId, config: Config, http: Http) -> Resolu
     attempts, fetched = _fetch_first(plan, http)
 
     meta = merge_meta(work.meta if work else None, record.meta if record else None)
+    tier = fetched.tier if fetched else None
+    found = Resolution(str(target), tuple(attempts), tuple(lookups), meta, tier=tier)
+    if previous is not None and (kept := _kept(previous, found)):
+        return kept
     if fetched is None:
-        return Resolution(str(target), tuple(attempts), tuple(lookups), meta)
+        return found
     meta = dataclasses.replace(meta, source_tier=fetched.tier) if meta else None
     images: dict[str, bytes] = {}
     if fetched.tier == "jats":
@@ -285,7 +315,10 @@ def _fetch_first(
                 body = http.get_bytes(item.url)
                 fetched = _Fetched(item.tier, item.accept(body), body)
             except (FetchError, _Rejected) as error:
-                attempts.append(Attempt(item.tier, item.source, "failed", str(error), item.url))
+                temporary = isinstance(error, FetchError) and error.temporary
+                attempts.append(
+                    Attempt(item.tier, item.source, "failed", str(error), item.url, temporary)
+                )
                 continue
             reason = f"best source found, {len(body)} bytes downloaded"
             attempts.append(Attempt(item.tier, item.source, "chosen", reason, item.url))

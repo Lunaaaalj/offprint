@@ -287,3 +287,18 @@ def test_a_manifest_naming_another_file_is_refused(tmp_path: Path) -> None:
     resolution = Resolution(str(doi), (attempt,), tier="pdf")
     with pytest.raises(CacheError, match="refusing to cache"):
         cache_module.store(tmp_path, doi, resolution, "../../evil.pdf", b"%PDF-")
+
+
+@pytest.mark.parametrize(
+    ("error", "temporary"),
+    [
+        (FetchError("x", unreachable=True), True),
+        (FetchError("x", 503), True),
+        (FetchError("x", 429), True),
+        (FetchError("x", 404), False),
+        (FetchError("x", 403), False),
+        (FetchError("not JSON"), False),
+    ],
+)
+def test_which_failures_may_be_over_later(error: FetchError, temporary: bool) -> None:
+    assert error.temporary == temporary
