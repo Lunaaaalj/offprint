@@ -5,10 +5,11 @@ directories, which the deterministic conversion path never does.
 """
 
 from offprint.delivery.config import DeliveryConfig, load_delivery_config
-from offprint.delivery.errors import DeliveryError, VerdictBlocked
+from offprint.delivery.errors import AlreadySent, DeliveryError, VerdictBlocked
 from offprint.delivery.send import Delivery, deliver, read_verdict
 
 __all__ = [
+    "AlreadySent",
     "Delivery",
     "DeliveryConfig",
     "DeliveryError",

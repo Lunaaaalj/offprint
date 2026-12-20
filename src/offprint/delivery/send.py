@@ -4,6 +4,7 @@ Order of the steps: the QA verdict, the duplicate check, the size, then the emai
 written to the log unless an email was attempted.
 """
 
+import contextlib
 import hashlib
 import json
 import smtplib
@@ -17,7 +18,7 @@ from typing import Literal
 
 from offprint.delivery import log
 from offprint.delivery.config import DeliveryConfig, smtp_password
-from offprint.delivery.errors import DeliveryError, VerdictBlocked
+from offprint.delivery.errors import AlreadySent, DeliveryError, VerdictBlocked
 from offprint.delivery.message import build_message
 from offprint.delivery.shrink import shrink_epub
 from offprint.qa.book import BookError, read_package_meta
@@ -34,6 +35,8 @@ class Delivery:
     shrunk_to: int | None = None
     """The width the images were downscaled to, if the book was over the limit."""
     eml: Path | None = None
+    log_error: str | None = None
+    """Why the delivery log doesn't have this book, if it was sent and couldn't be logged."""
 
 
 def read_verdict(epub: Path, qa: Path | None = None) -> str | None:
@@ -70,9 +73,12 @@ def deliver(
         digest = hashlib.sha256(epub.read_bytes()).hexdigest()
     except (BookError, OSError) as error:
         raise DeliveryError(str(error)) from error
-    earlier = log.already_sent(config.log_path, meta.identifier, digest)
+    try:
+        earlier = log.already_sent(config.log_path, meta.identifier, digest)
+    except OSError as error:
+        raise DeliveryError(f"can't use the delivery log: {error}") from error
     if earlier is not None and not force:
-        raise DeliveryError(
+        raise AlreadySent(
             f"{epub.name} was already sent on {earlier.time} to {earlier.to}. "
             "Send it again with --force."
         )
@@ -85,8 +91,16 @@ def deliver(
         return Delivery(
             result="dry-run", to=config.kindle, message_bytes=size, shrunk_to=width, eml=eml
         )
-    _send(message, config, env, smtp_factory, keyring_get, epub, meta.identifier, digest)
-    return Delivery(result="sent", to=config.kindle, message_bytes=size, shrunk_to=width)
+    log_error = _send(
+        message, config, env, smtp_factory, keyring_get, epub, meta.identifier, digest
+    )
+    return Delivery(
+        result="sent",
+        to=config.kindle,
+        message_bytes=size,
+        shrunk_to=width,
+        log_error=log_error,
+    )
 
 
 def _fit(epub: Path, title: str, config: DeliveryConfig) -> tuple[EmailMessage, int | None]:
@@ -132,8 +146,14 @@ def _send(
     epub: Path,
     identifier: str,
     digest: str,
-) -> None:
+) -> str | None:
+    """Send and log. Returns why it couldn't be logged: by then, the book is on its way."""
     password = smtp_password(config, env, keyring_get)
+    try:
+        # Before the email: a book that can't be logged would be sent again.
+        log.check_writable(config.log_path)
+    except OSError as error:
+        raise DeliveryError(f"can't use the delivery log: {error}") from error
 
     def record(result: str) -> None:
         stamp = datetime.now(UTC).isoformat(timespec="seconds")
@@ -142,6 +162,7 @@ def _send(
         )
         log.append(config.log_path, entry)
 
+    accepted = False
     try:
         with (smtp_factory or _connect)(config) as server:
             if config.security == "starttls":
@@ -149,10 +170,18 @@ def _send(
             if config.username is not None and password is not None:
                 server.login(config.username, password)
             server.send_message(message)
+            accepted = True
     except (smtplib.SMTPException, OSError) as error:
-        record(f"failed: {error}")
-        raise DeliveryError(f"{epub.name} wasn't sent: {error}") from error
-    record("sent")
+        # Once the server has taken the message, an error while saying goodbye changes nothing.
+        if not accepted:
+            with contextlib.suppress(OSError):
+                record(f"failed: {error}")
+            raise DeliveryError(f"{epub.name} wasn't sent: {error}") from error
+    try:
+        record("sent")
+    except OSError as error:
+        return str(error)
+    return None
 
 
 def _connect(config: DeliveryConfig) -> smtplib.SMTP:

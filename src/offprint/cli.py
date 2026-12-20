@@ -120,6 +120,9 @@ def _deliver(
         typer.echo(f"offprint {command}: dry run, wrote {done.eml} ({size})", err=True)
     else:
         typer.echo(f"offprint {command}: sent {epub.name} to {done.to} ({size})", err=True)
+        if done.log_error is not None:
+            message = f"but the delivery log couldn't be written: {done.log_error}"
+            typer.echo(f"offprint {command}: {message}", err=True)
 
 
 @app.callback()
