@@ -21,6 +21,13 @@ def append(path: Path, record: Record) -> None:
         handle.write(json.dumps(asdict(record), ensure_ascii=False) + "\n")
 
 
+def check_writable(path: Path) -> None:
+    """Raise `OSError` if a record couldn't be added."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8"):
+        pass
+
+
 def already_sent(path: Path, identifier: str, sha256: str) -> Record | None:
     """The record of this exact file having been sent, if there is one."""
     try:

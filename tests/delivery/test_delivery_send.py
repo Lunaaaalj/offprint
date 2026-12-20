@@ -4,13 +4,14 @@ import email
 import json
 import smtplib
 import zipfile
+from dataclasses import replace
 from email import policy
 from pathlib import Path
 
 import pytest
 from delivery_support import Inbox, free_port, noise_png
 
-from offprint.delivery import DeliveryError, VerdictBlocked, deliver, read_verdict
+from offprint.delivery import AlreadySent, DeliveryError, VerdictBlocked, deliver, read_verdict
 from offprint.delivery.log import Record, already_sent, append
 from offprint.delivery.message import build_message
 from offprint.delivery.shrink import shrink_epub
@@ -373,3 +374,66 @@ def test_the_log_ignores_a_damaged_line(tmp_path: Path) -> None:
 
 def test_a_missing_log_has_sent_nothing(tmp_path: Path) -> None:
     assert already_sent(tmp_path / "none.jsonl", "i", "h") is None
+
+
+# What happens around the moment the server accepts
+
+
+class _Server:
+    """A server that takes the message. `goodbye` and `after` can go wrong afterwards."""
+
+    def __init__(self, goodbye: Exception | None = None, after=lambda: None) -> None:
+        self.messages: list = []
+        self._goodbye, self._after = goodbye, after
+
+    def __call__(self, _: object) -> "_Server":
+        return self
+
+    def __enter__(self) -> "_Server":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        if self._goodbye is not None:
+            raise self._goodbye
+
+    def send_message(self, message: object) -> None:
+        self.messages.append(message)
+        self._after()
+
+
+def test_an_error_while_saying_goodbye_is_still_a_book_sent(epub, make_config) -> None:
+    server = _Server(goodbye=smtplib.SMTPResponseException(421, b"closing"))
+    config = make_config()
+
+    done = deliver(epub, config, verdict="pass", smtp_factory=server)
+
+    assert done.result == "sent" and done.log_error is None
+    with pytest.raises(AlreadySent):
+        deliver(epub, config, verdict="pass", smtp_factory=server)
+    assert len(server.messages) == 1
+
+
+def test_a_log_that_cant_be_written_stops_before_the_email(
+    epub, make_config, tmp_path: Path
+) -> None:
+    (tmp_path / "a-file").write_text("")
+    config = replace(make_config(), log_path=tmp_path / "a-file" / "log.jsonl")
+    server = _Server()
+
+    with pytest.raises(DeliveryError, match="can't use the delivery log"):
+        deliver(epub, config, verdict="pass", smtp_factory=server)
+
+    assert server.messages == []
+
+
+def test_a_log_that_fails_after_the_email_is_reported_and_not_an_error(epub, make_config) -> None:
+    config = make_config()
+
+    def disk_full() -> None:
+        config.log_path.unlink()
+        config.log_path.mkdir()
+
+    done = deliver(epub, config, verdict="pass", smtp_factory=_Server(after=disk_full))
+
+    assert done.result == "sent"
+    assert done.log_error is not None
